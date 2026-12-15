@@ -250,6 +250,13 @@ const stripePayment = async (req, res) => {
             return res.json({ success: false, message: "Already Paid" });
         }
 
+        const requestOrigin = req.headers.origin;
+        const frontendUrl = (
+            requestOrigin && /^https?:\/\//i.test(requestOrigin)
+                ? requestOrigin
+                : process.env.FRONTEND_URL || "http://localhost:5173"
+        ).replace(/\/+$/, "");
+
         // Create Stripe Checkout Session
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ["card"],
@@ -266,8 +273,8 @@ const stripePayment = async (req, res) => {
                 },
             ],
             mode: "payment",
-            success_url: `http://localhost:5173/my-appointments?success=true&appointmentId=${appointmentId}`,
-            cancel_url: `http://localhost:5173/my-appointments?success=false`,
+            success_url: `${frontendUrl}/my-appointments?success=true&appointmentId=${appointmentId}`,
+            cancel_url: `${frontendUrl}/my-appointments?success=false`,
             metadata: {
                 appointmentId: appointmentId,
                 userId: userId
