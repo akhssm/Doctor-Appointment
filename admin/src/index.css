@@ -26,3 +26,14 @@
 * {
   font-family: 'Outfit', sans-serif;
 }
+
+/* Hide blinking text caret on non-editable elements */
+body {
+  caret-color: transparent;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+textarea,
+[contenteditable]:not([contenteditable="false"]) {
+  caret-color: auto;
+}
