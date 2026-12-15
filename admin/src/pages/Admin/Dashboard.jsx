@@ -7,9 +7,9 @@ import { AppContext } from '../../context/AppContext'
 
 const Dashboard = () => {
 
-   const {aToken, getDashData, cancelAppointments, dashData} = useContext(AdminContext)
+   const {aToken, getDashData, cancelAppointment, dashData} = useContext(AdminContext)
 
-   const {slotDateFormat} = useContext(AppContext)
+   const {slotDateFormat, currency} = useContext(AppContext)
 
    useEffect(() => {
      if (aToken) {
@@ -17,59 +17,59 @@ const Dashboard = () => {
      }
    }, [aToken])
 
+  const stats = dashData
+    ? [
+        { icon: assets.doctor_icon, value: dashData.doctors, label: 'Doctors' },
+        { icon: assets.appointments_icon, value: dashData.appointments, label: 'Appointments' },
+        { icon: assets.patients_icon, value: dashData.patients, label: 'Patients' },
+        { icon: assets.earning_icon, value: `${currency}${dashData.earnings ?? 0}`, label: 'Total Earnings' },
+      ]
+    : []
+
   return dashData && (
-    <div className='m-5'>
+    <div className='flex-1 min-w-0 max-w-6xl p-4 sm:p-6'>
 
-      <div className='flex flex-wrap gap-3'>
-
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.doctor_icon} alt="" />
-          <div>
-            <p className='text-xl font-semibold text-gray-600'>{dashData.doctors}</p>
-            <p className='text-gray-400'>Doctors</p>
+      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
+        {stats.map((stat) => (
+          <div
+            key={stat.label}
+            className='flex items-center gap-3 bg-white p-4 sm:p-5 rounded-lg border border-gray-200 shadow-xs cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all'
+          >
+            <img className='w-12 sm:w-14 shrink-0' src={stat.icon} alt="" />
+            <div className='min-w-0'>
+              <p className='text-xl font-semibold text-gray-700 truncate'>{stat.value}</p>
+              <p className='text-sm text-gray-400'>{stat.label}</p>
+            </div>
           </div>
-        </div>
-
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.appointments_icon} alt="" />
-          <div>
-            <p className='text-xl font-semibold text-gray-600'>{dashData.appointments}</p>
-            <p className='text-gray-400'>Appointments</p>
-          </div>
-        </div>
-
-        <div className='flex items-center gap-2 bg-white p-4 min-w-52 rounded border-2 border-gray-100 cursor-pointer hover:scale-105 transition-all'>
-          <img className='w-14' src={assets.patients_icon} alt="" />
-          <div>
-            <p className='text-xl font-semibold text-gray-600'>{dashData.patients}</p>
-            <p className='text-gray-400'>Patients</p>
-          </div>
-        </div>
-
+        ))}
       </div>
 
-      <div className='bg-white'>
+      <div className='bg-white mt-6 rounded-lg border border-gray-200 shadow-xs overflow-hidden'>
 
-        <div className='flex items-center gap-2.5 px-4 py-4 mt-10 border'>
-          <img src={assets.list_icon} alt="" />
-          <p className='font-semibold'>Latest Bookings</p>
+        <div className='flex items-center justify-between px-5 sm:px-6 py-4 border-b border-gray-200 bg-gray-50/70'>
+          <div className='flex items-center gap-2.5'>
+            <img className='w-5' src={assets.list_icon} alt="" />
+            <p className='font-semibold text-gray-700'>Latest Bookings</p>
+          </div>
+          <span className='text-xs text-gray-400'>{dashData.latestAppointments.length} recent</span>
         </div>
 
-        <div className='pt-4 border border-top-0'>
+        <div className='divide-y divide-gray-100 max-h-[55vh] overflow-y-auto'>
           {
             dashData.latestAppointments.map((item, index)=>(
-              <div className='flex items-center px-6 py-3 gap-3 hover:bg-gray-100' key={index}>
-                <img className='rounded-full w-10' src={item.docData.image} alt="" />
-                <div className='flex-1 text-sm'>
-                  <p className='text-gray-800 font-medium'>{item.docData.name}</p>
-                  <p className='text-gray-600'>{slotDateFormat(item.slotDate)}</p>
+              <div className='flex items-center px-5 sm:px-6 py-3.5 gap-4 hover:bg-gray-50 transition-colors' key={item._id || index}>
+                <img className='rounded-full w-10 h-10 object-cover bg-indigo-50 shrink-0' src={item.docData.image} alt="" />
+                <div className='flex-1 min-w-0 text-sm'>
+                  <p className='text-gray-800 font-medium truncate'>{item.docData.name}</p>
+                  <p className='text-gray-500 text-xs mt-0.5'>{slotDateFormat(item.slotDate)} | {item.slotTime}</p>
                 </div>
+                <p className='hidden sm:block text-sm font-medium text-gray-600'>{currency}{item.amount}</p>
                 {
                   item.cancelled
-                    ? <p className='text-red-400 text-xs font-medium'>Cancelled</p>
+                    ? <p className='text-red-400 text-xs font-medium min-w-20 text-right'>Cancelled</p>
                     : item.isCompleted
-                      ? <p className='text-green-500 text-xs font-medium'>Completed</p> 
-                      : <img onClick={()=>cancelAppointment(item._id)} className='w-10 cursor-pointer' src={assets.cancel_icon} alt="" />
+                      ? <p className='text-green-500 text-xs font-medium min-w-20 text-right'>Completed</p> 
+                      : <img onClick={()=>cancelAppointment(item._id)} className='w-9 cursor-pointer hover:scale-105 transition-transform' src={assets.cancel_icon} alt="" />
                 }
               </div>
             ))

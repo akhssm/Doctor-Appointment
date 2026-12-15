@@ -77,7 +77,7 @@ const AdminContextProvider = ({ children }) => {
 
             if (data.success) {
                 toast.success(data.message)
-                getAllAppointments()
+                await Promise.all([getAllAppointments(), getDashData()])
             } else {
                 toast.error(data.message)
             }
@@ -96,8 +96,18 @@ const AdminContextProvider = ({ children }) => {
             const {data} = await axios.get(backendUrl + '/api/admin/dashboard', {headers:{aToken}})
 
             if (data.success) {
-                setDashData(data.dashData)
-                console.log(data.dashData)
+                const dash = data.dashData
+                if (dash.earnings === undefined) {
+                    const apptRes = await axios.get(backendUrl + '/api/admin/appointments', {headers:{aToken}})
+                    dash.earnings = apptRes.data.success
+                        ? apptRes.data.appointments.reduce(
+                            (sum, item) => sum + (item.isCompleted || item.payment ? item.amount : 0),
+                            0
+                        )
+                        : 0
+                }
+                setDashData(dash)
+                console.log(dash)
             } else {
                 toast.error(data.message)
             }

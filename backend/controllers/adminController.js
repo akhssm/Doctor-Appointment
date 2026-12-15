@@ -147,11 +147,19 @@ const adminDashboard = async (req, res) => {
         const users = await userModel.find({})
         const appointments = await appointmentModel.find({})
 
+        let earnings = 0
+        appointments.forEach((item) => {
+            if (item.isCompleted || item.payment) {
+                earnings += item.amount
+            }
+        })
+
         const dashData = {
             doctors: doctors.length,
             appointments: appointments.length,
             patients: users.length,
-            latestAppointments: appointments.reverse().slice(0, 5)
+            earnings,
+            latestAppointments: [...appointments].reverse().slice(0, 5)
         }
 
         res.json({success: true, dashData})
