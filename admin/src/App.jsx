@@ -4,7 +4,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import { AdminContext } from './context/AdminContext';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Dashboard from './pages/Admin/Dashboard';
 import AllAppointments from './pages/Admin/AllAppointments';
 import AddDoctor from './pages/Admin/AddDoctor';
@@ -18,6 +18,7 @@ const App = () => {
 
   const {aToken} = useContext(AdminContext)
   const {dToken} = useContext(DoctorContext)
+  const defaultRoute = aToken ? '/admin-dashboard' : '/doctor-dashboard'
 
 
   return aToken || dToken ? (
@@ -27,8 +28,10 @@ const App = () => {
       <div className='flex items-start'>
         <Sidebar />
         <Routes>
+          {/*  Default Dashboard Route  */ }
+          <Route path='/' element={<Navigate to={defaultRoute} replace />} />
+
           {/*  Admin Route  */ }
-          <Route path='/' element={<></>} />
           <Route path='/admin-dashboard' element={<Dashboard />} />
           <Route path='/all-appointments' element={<AllAppointments />} />
           <Route path='/add-doctor' element={<AddDoctor />} />
