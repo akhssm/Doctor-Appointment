@@ -9,9 +9,25 @@ const AppContextProvider = (props) => {
     const currencySymbol = '$'
     const backendurl = import.meta.env.VITE_BACKEND_URL
 
+    const getStoredToken = () => {
+        const storedToken = localStorage.getItem('token')
+        if (!storedToken || storedToken === 'false' || storedToken === 'null' || storedToken === 'undefined') {
+            localStorage.removeItem('token')
+            return false
+        }
+        return storedToken
+    }
+
     const [doctors, setDoctors] = useState([])
-    const [token, setToken] = useState(localStorage.getItem('token')?localStorage.getItem('token'):false)
+    const [token, setToken] = useState(getStoredToken)
     const [userData, setUserData] = useState(false)
+    const [isCheckingAuth, setIsCheckingAuth] = useState(() => Boolean(getStoredToken()))
+
+    const clearInvalidSession = () => {
+        localStorage.removeItem('token')
+        setToken(false)
+        setUserData(false)
+    }
 
     const getDoctorsData = async () => {
         try {
@@ -20,7 +36,7 @@ const AppContextProvider = (props) => {
             if (data.success) {
                 setDoctors(data.doctors)
             } else {
-                toast.error(error.message)
+                toast.error(data.message)
             }
         } catch (error) {
             console.log(error)
@@ -32,15 +48,18 @@ const AppContextProvider = (props) => {
         try {
 
             const {data} = await axios.get(backendurl + '/api/user/get-profile', {headers:{token}})
-            if (data.success) {
+            if (data.success && data.userData) {
                 setUserData(data.userData)
             } else {
-                toast.error(data.message)
+                clearInvalidSession()
+                toast.error(data.message || 'Session expired. Please log in again.')
             }
             
         } catch (error) {
             console.log(error)
             toast.error(error.message)
+        } finally {
+            setIsCheckingAuth(false)
         }
     }
 
@@ -50,7 +69,8 @@ const AppContextProvider = (props) => {
         token, setToken,
         backendurl,
         userData, setUserData,
-        loadUserProfileData
+        loadUserProfileData,
+        isCheckingAuth
     }
 
     useEffect(() => {
@@ -62,6 +82,7 @@ const AppContextProvider = (props) => {
             loadUserProfileData()
         } else {
             setUserData(false)
+            setIsCheckingAuth(false)
         }
     }, [token])
 

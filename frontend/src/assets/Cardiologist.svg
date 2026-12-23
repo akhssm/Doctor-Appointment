@@ -1,0 +1,11 @@
+<svg width="126" height="126" viewBox="0 0 126 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="63" cy="63" r="63" fill="url(#paint0_linear_cardio)"/>
+<path d="M63 96C63 96 31 76.5 31 53.5C31 43.2827 39.2827 35 49.5 35C55.44 35 60.72 37.81 64 42.18C67.28 37.81 72.56 35 78.5 35C88.7173 35 97 43.2827 97 53.5C97 76.5 63 96 63 96Z" fill="#577CFF"/>
+<path d="M41 62H51L56 50L63 72L69 56L73 62H85" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<defs>
+<linearGradient id="paint0_linear_cardio" x1="63" y1="0" x2="63" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AFC1DC"/>
+<stop offset="1" stop-color="#E2E5ED"/>
+</linearGradient>
+</defs>
+</svg>

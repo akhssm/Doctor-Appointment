@@ -133,6 +133,12 @@ const AddDoctor = () => {
                 <option value="Pediatricians">Pediatricians</option>
                 <option value="Neurologist">Neurologist</option>
                 <option value="Gastroenterologist">Gastroenterologist</option>
+                <option value="Cardiologist">Cardiologist</option>
+                <option value="Orthopedic">Orthopedic</option>
+                <option value="Psychiatrist">Psychiatrist</option>
+                <option value="Ophthalmologist">Ophthalmologist</option>
+                <option value="ENT Specialist">ENT Specialist</option>
+                <option value="Dentist">Dentist</option>
               </select>
             </div>
 

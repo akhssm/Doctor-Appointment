@@ -1,0 +1,13 @@
+<svg width="126" height="126" viewBox="0 0 126 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="63" cy="63" r="63" fill="url(#paint0_linear_ophth)"/>
+<path d="M26 63C34.5 46.5 48 39 63 39C78 39 91.5 46.5 100 63C91.5 79.5 78 87 63 87C48 87 34.5 79.5 26 63Z" fill="#577CFF"/>
+<circle cx="63" cy="63" r="15" fill="white"/>
+<circle cx="63" cy="63" r="7.5" fill="#000B6D"/>
+<circle cx="66.5" cy="59.5" r="2.5" fill="white"/>
+<defs>
+<linearGradient id="paint0_linear_ophth" x1="63" y1="0" x2="63" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AFC1DC"/>
+<stop offset="1" stop-color="#E2E5ED"/>
+</linearGradient>
+</defs>
+</svg>

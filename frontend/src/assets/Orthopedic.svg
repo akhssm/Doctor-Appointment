@@ -1,0 +1,11 @@
+<svg width="126" height="126" viewBox="0 0 126 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="63" cy="63" r="63" fill="url(#paint0_linear_ortho)"/>
+<path d="M43 37C39 37 36 40 36 44C36 46.8 37.6 49.2 40 50.3C39.3 52.8 40.3 55.5 42.5 57L70 76.5C71.5 78.7 74.2 79.7 76.7 79C77.8 81.4 80.2 83 83 83C87 83 90 80 90 76C90 73.2 88.4 70.8 86 69.7C86.7 67.2 85.7 64.5 83.5 63L56 43.5C54.5 41.3 51.8 40.3 49.3 41C48.2 38.6 45.8 37 43 37Z" fill="#577CFF"/>
+<path d="M49 76C49 72 45.5 69 41.5 69.5C37.5 70 35 73.5 35.5 77.5C36 80 37.8 82 40.2 82.6C40 85 41.5 87.4 44 88.2C47.8 89.4 51.8 87.2 52.8 83.4C53.2 81.9 53 80.4 52.3 79.1L77.5 54.5C78.8 55.2 80.3 55.4 81.8 55C85.6 54 87.8 50 86.6 46.2C85.8 43.7 83.4 42.2 81 42.4C80.4 40 78.4 38.2 75.9 37.7C71.9 37.2 68.4 39.7 67.9 43.7C67.4 47.7 70.4 51.2 74.4 51.2" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+<defs>
+<linearGradient id="paint0_linear_ortho" x1="63" y1="0" x2="63" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AFC1DC"/>
+<stop offset="1" stop-color="#E2E5ED"/>
+</linearGradient>
+</defs>
+</svg>
