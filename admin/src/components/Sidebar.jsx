@@ -5,60 +5,92 @@ import { assets } from '../assets/assets'
 import { DoctorContext } from '../context/DoctorContext'
 
 const Sidebar = () => {
+  const { aToken } = useContext(AdminContext)
+  const { dToken } = useContext(DoctorContext)
 
-    const {aToken} = useContext(AdminContext)
-    const {dToken} = useContext(DoctorContext)
+  const navLinkClass = ({ isActive }) =>
+    `shrink-0 md:w-full flex items-center gap-2.5 px-3.5 md:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+      isActive
+        ? 'bg-primary text-white shadow-xs'
+        : 'text-gray-600 hover:bg-[#F2F3FF] hover:text-primary'
+    }`
+
+  const iconClass = (isActive) =>
+    `w-4 h-4 shrink-0 transition-all ${isActive ? 'brightness-0 invert' : ''}`
 
   return (
-    <div className='min-h-screen bg-white border-r'>
-        {
-            aToken && <ul className='text-[#515151] mt-5'>
+    <aside className='w-full md:w-60 shrink-0 bg-white border-b md:border-b-0 md:border-r border-indigo-100 p-3 md:p-4'>
+      {aToken && (
+        <ul className='flex md:flex-col gap-1.5 overflow-x-auto'>
+          <NavLink className={navLinkClass} to='/admin-dashboard'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.home_icon} alt="" />
+                <span className='whitespace-nowrap'>Dashboard</span>
+              </>
+            )}
+          </NavLink>
 
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/admin-dashboard'}>
-                <img src={assets.home_icon} alt="" />
-                <p className='hidden md:block'>Dashboard</p>
-            </NavLink>
+          <NavLink className={navLinkClass} to='/all-appointments'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.appointment_icon} alt="" />
+                <span className='whitespace-nowrap'>Appointments</span>
+              </>
+            )}
+          </NavLink>
 
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/all-appointments'}>
-                <img src={assets.appointment_icon} alt="" />
-                <p className='hidden md:block'>Appointments</p>
-            </NavLink>
+          <NavLink className={navLinkClass} to='/add-doctor'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.add_icon} alt="" />
+                <span className='whitespace-nowrap'>Add Doctor</span>
+              </>
+            )}
+          </NavLink>
 
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/add-doctor'}>
-                <img src={assets.add_icon} alt="" />
-                <p className='hidden md:block'>Add Doctor</p>
-            </NavLink>
+          <NavLink className={navLinkClass} to='/doctors-list'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.people_icon} alt="" />
+                <span className='whitespace-nowrap'>Doctors List</span>
+              </>
+            )}
+          </NavLink>
+        </ul>
+      )}
 
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/doctors-list'}>
-                <img src={assets.people_icon} alt="" />
-                <p className='hidden md:block'>Doctors List</p>
-            </NavLink>  
+      {dToken && (
+        <ul className='flex md:flex-col gap-1.5 overflow-x-auto'>
+          <NavLink className={navLinkClass} to='/doctor-dashboard'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.home_icon} alt="" />
+                <span className='whitespace-nowrap'>Dashboard</span>
+              </>
+            )}
+          </NavLink>
 
-            </ul>
-        }
+          <NavLink className={navLinkClass} to='/doctor-appointments'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.appointment_icon} alt="" />
+                <span className='whitespace-nowrap'>Appointments</span>
+              </>
+            )}
+          </NavLink>
 
-        {
-            dToken && <ul className='text-[#515151] mt-5'>
-
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/doctor-dashboard'}>
-                <img src={assets.home_icon} alt="" />
-                <p className='hidden md:block'>Dashboard</p>
-            </NavLink>
-
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/doctor-appointments'}>
-                <img src={assets.appointment_icon} alt="" />
-                <p className='hidden md:block'>Appointments</p>
-            </NavLink>
-
-            <NavLink className={({isActive})=> `flex items-center gap-3 py-3.5 px-3 md:px-9 md:min-w-72 cursor-pointer ${isActive ? 'bg-[#F2F3FF] border-r-4 border-primary' : ''}`} to={'/doctor-profile'}>
-                <img src={assets.people_icon} alt="" />
-                <p className='hidden md:block'>Profile</p>
-            </NavLink>  
-
-            </ul>
-        }
-
-    </div>
+          <NavLink className={navLinkClass} to='/doctor-profile'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.people_icon} alt="" />
+                <span className='whitespace-nowrap'>Profile</span>
+              </>
+            )}
+          </NavLink>
+        </ul>
+      )}
+    </aside>
   )
 }
 

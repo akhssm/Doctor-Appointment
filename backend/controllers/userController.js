@@ -6,6 +6,7 @@ import { v2 as cloudinary } from 'cloudinary'
 import doctorModel from '../models/doctorModel.js'
 import appointmentModel from '../models/appointmentModel.js'
 import Stripe from "stripe";
+import { enrichAppointmentsWithLatestMedia } from '../utils/enrichAppointments.js'
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -107,15 +108,19 @@ const updateProfile = async (req, res) => {
             return res.json({success: false, message: "Data Missing"})
         }
 
-        await userModel.findByIdAndUpdate(userId, { name, phone, address: JSON.parse(address), dob, gender })
+        const updateFields = { name, phone, address: JSON.parse(address), dob, gender }
 
         if (imageFile) {
 
             // Upload image to cloudinary
             const imageUpload = await cloudinary.uploader.upload(imageFile.path, {resource_type:'image'})
-            const imageURL = imageUpload.secure_url
+            updateFields.image = imageUpload.secure_url
+        }
 
-            await userModel.findByIdAndUpdate(userId, {image:imageURL})
+        const updatedUser = await userModel.findByIdAndUpdate(userId, updateFields, { new: true }).select('-password')
+
+        if (updatedUser) {
+            await appointmentModel.updateMany({ userId }, { $set: { userData: updatedUser } })
         }
 
         res.json({success: true, message: "Profile Updated"})
@@ -189,8 +194,9 @@ const listAppointment = async (req, res) => {
 
         const userId = req.userId
         const appointments = await appointmentModel.find({userId})
+        const enriched = await enrichAppointmentsWithLatestMedia(appointments)
 
-        res.json({success: true, appointments})
+        res.json({success: true, appointments: enriched})
         
     } catch (error) {
         console.log(error)

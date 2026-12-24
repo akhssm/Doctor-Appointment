@@ -36,6 +36,12 @@ import General_physician from './General_physician.svg'
 import Gynecologist from './Gynecologist.svg'
 import Neurologist from './Neurologist.svg'
 import Pediatricians from './Pediatricians.svg'
+import Cardiologist from './Cardiologist.svg'
+import Orthopedic from './Orthopedic.svg'
+import Psychiatrist from './Psychiatrist.svg'
+import Ophthalmologist from './Ophthalmologist.svg'
+import ENT_specialist from './ENT_specialist.svg'
+import Dentist from './Dentist.svg'
 
 
 export const assets = {
@@ -82,6 +88,30 @@ export const specialityData = [
     {
         speciality: 'Gastroenterologist',
         image: Gastroenterologist
+    },
+    {
+        speciality: 'Cardiologist',
+        image: Cardiologist
+    },
+    {
+        speciality: 'Orthopedic',
+        image: Orthopedic
+    },
+    {
+        speciality: 'Psychiatrist',
+        image: Psychiatrist
+    },
+    {
+        speciality: 'Ophthalmologist',
+        image: Ophthalmologist
+    },
+    {
+        speciality: 'ENT Specialist',
+        image: ENT_specialist
+    },
+    {
+        speciality: 'Dentist',
+        image: Dentist
     },
 ]
 

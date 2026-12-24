@@ -1,0 +1,11 @@
+<svg width="126" height="126" viewBox="0 0 126 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="63" cy="63" r="63" fill="url(#paint0_linear_dentist)"/>
+<path d="M47 36C39 36 34 43 35 53C36 62 40 70 42 82C43.2 89.2 46.5 93 50 93C53.5 93 55.5 87 57.5 79C59 73 61 71 63 71C65 71 67 73 68.5 79C70.5 87 72.5 93 76 93C79.5 93 82.8 89.2 84 82C86 70 90 62 91 53C92 43 87 36 79 36C73 36 68 39.5 63 39.5C58 39.5 53 36 47 36Z" fill="#577CFF"/>
+<path d="M47 46C43.5 46 41.5 48.5 42 53" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+<defs>
+<linearGradient id="paint0_linear_dentist" x1="63" y1="0" x2="63" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AFC1DC"/>
+<stop offset="1" stop-color="#E2E5ED"/>
+</linearGradient>
+</defs>
+</svg>

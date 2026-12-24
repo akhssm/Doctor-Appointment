@@ -1,0 +1,12 @@
+<svg width="126" height="126" viewBox="0 0 126 126" fill="none" xmlns="http://www.w3.org/2000/svg">
+<circle cx="63" cy="63" r="63" fill="url(#paint0_linear_psych)"/>
+<path d="M62 32C47.6406 32 36 43.6406 36 58C36 66.25 39.85 73.6 45.85 78.37V89C45.85 91.7614 48.0886 94 50.85 94H73.15C75.9114 94 78.15 91.7614 78.15 89V78.37C84.15 73.6 88 66.25 88 58C88 43.6406 76.3594 32 62 32Z" fill="#577CFF"/>
+<path d="M62 46C55.9 46 51 50.9 51 57C51 60.8 53 64.2 56 66.2V71H68V66.2C71 64.2 73 60.8 73 57C73 50.9 68.1 46 62 46Z" fill="white"/>
+<path d="M56 76H68" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+<defs>
+<linearGradient id="paint0_linear_psych" x1="63" y1="0" x2="63" y2="126" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AFC1DC"/>
+<stop offset="1" stop-color="#E2E5ED"/>
+</linearGradient>
+</defs>
+</svg>
