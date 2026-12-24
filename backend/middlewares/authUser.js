@@ -1,22 +1,23 @@
 import jwt from "jsonwebtoken";
 
-// Middleware to verify user authentication
+/** Verify patient JWT and ensure token is not scoped to a non-patient role. */
 const authUser = async (req, res, next) => {
-    try {
-        const { token } = req.headers;
-        if (!token) {
-            return res.json({ success: false, message: "No token provided Login Again" });
-        }
-
-        // Verify token
-        const token_decode = jwt.verify(token, process.env.JWT_SECRET_KEY);
-        req.userId = token_decode.id
-        next();
-
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: "Invalid token or error verifying token" });
+  try {
+    const { token } = req.headers;
+    if (!token) {
+      return res.json({ success: false, message: "No token provided Login Again" });
     }
-}
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET_KEY);
+    if (!decoded?.id || (decoded.role && decoded.role !== "user")) {
+      return res.json({ success: false, message: "Invalid patient token" });
+    }
+
+    req.userId = decoded.id;
+    return next();
+  } catch (error) {
+    return res.json({ success: false, message: "Invalid token or error verifying token" });
+  }
+};
 
 export default authUser;

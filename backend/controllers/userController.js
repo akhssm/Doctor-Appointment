@@ -8,13 +8,21 @@ import appointmentModel from '../models/appointmentModel.js'
 import Stripe from "stripe";
 import { enrichAppointmentsWithLatestMedia } from '../utils/enrichAppointments.js'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+const getStripeClient = () =>
+    process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+
+export const isValidSlotKey = (slotDate, slotTime) =>
+    /^\d{1,2}_\d{1,2}_\d{4}$/.test(String(slotDate)) &&
+    typeof slotTime === 'string' &&
+    slotTime.trim().length > 0 &&
+    !slotTime.includes('$') &&
+    !slotTime.includes('.');
 
 // API to register user
 const registerUser = async (req, res) => {
     try {
         
-        const { name, email, password} = req.body
+        const { name, email, password} = req.body || {}
 
         if (!name || !password || !email) {
             return res.json({success: false, message: "Missing Details"})
@@ -43,7 +51,11 @@ const registerUser = async (req, res) => {
         const newUser = new userModel(userData)
         const user = await newUser.save()
         
-        const token = jwt.sign({id: user._id}, process.env.JWT_SECRET_KEY)
+        const token = jwt.sign(
+            { id: user._id, role: 'user' },
+            process.env.JWT_SECRET_KEY,
+            { expiresIn: '7d' }
+        )
 
         res.json({success: true, token})
 
@@ -58,7 +70,11 @@ const loginUser = async (req, res) => {
 
     try {
 
-        const {email, password} = req.body
+        const { email, password } = req.body || {}
+        if (!email || !password) {
+            return res.json({success: false, message: "Email and password are required"})
+        }
+
         const user = await userModel.findOne({email})
 
         if (!user) {
@@ -68,7 +84,11 @@ const loginUser = async (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password)
 
         if (isMatch) {
-            const token = jwt.sign({id:user._id}, process.env.JWT_SECRET_KEY)
+            const token = jwt.sign(
+                { id: user._id, role: 'user' },
+                process.env.JWT_SECRET_KEY,
+                { expiresIn: '7d' }
+            )
             res.json({success: true, token})
         } else {
             res.json({success: false, message: "Invalid credentials"})
@@ -131,39 +151,44 @@ const updateProfile = async (req, res) => {
     }
 }
 
-// API to book appointment
+// API to book appointment (atomic slot claim prevents concurrent double-booking)
 const bookAppointment = async (req, res) => {
     try {
 
         const userId = req.userId
-        const { docId, slotDate, slotTime, visitType, symptoms } = req.body
+        const { docId, slotDate, slotTime, visitType, symptoms } = req.body || {}
 
-        const docData = await doctorModel.findById(docId).select('-password')
-
-        if (!docData) {
-            return res.json({success: false, message: 'Doctor not found'})
+        if (!docId || !isValidSlotKey(slotDate, slotTime)) {
+            return res.json({success: false, message: 'Invalid doctor or time slot format'})
         }
 
-        if (!docData.available) {
-            return res.json({success: false, message: 'Doctor not available'})
-        }
+        const reservedDoc = await doctorModel
+            .findOneAndUpdate(
+                {
+                    _id: docId,
+                    available: true,
+                    [`slots_booked.${slotDate}`]: { $ne: slotTime },
+                },
+                {
+                    $addToSet: { [`slots_booked.${slotDate}`]: slotTime },
+                },
+                { new: true }
+            )
+            .select('-password')
 
-        let slots_booked = { ...(docData.slots_booked || {}) }
-
-        // Checking for slots availability
-        if (slots_booked[slotDate]) {
-            if (slots_booked[slotDate].includes(slotTime)) {
-                return res.json({success: false, message: 'Slot not available'})
-            } else {
-                slots_booked[slotDate] = [...slots_booked[slotDate], slotTime]
+        if (!reservedDoc) {
+            const existingDoc = await doctorModel.findById(docId).select('available')
+            if (!existingDoc) {
+                return res.json({success: false, message: 'Doctor not found'})
             }
-        } else {
-            slots_booked[slotDate] = [slotTime]
+            if (!existingDoc.available) {
+                return res.json({success: false, message: 'Doctor not available'})
+            }
+            return res.json({success: false, message: 'Slot not available'})
         }
 
         const userData = await userModel.findById(userId).select('-password')
-
-        const docSnapshot = docData.toObject()
+        const docSnapshot = typeof reservedDoc.toObject === 'function' ? reservedDoc.toObject() : { ...reservedDoc }
         delete docSnapshot.slots_booked
 
         const normalizedVisitType = visitType === 'Video Consultation' ? 'Video Consultation' : 'In-Clinic'
@@ -174,7 +199,7 @@ const bookAppointment = async (req, res) => {
             docId,
             userData,
             docData: docSnapshot,
-            amount: docData.fees,
+            amount: docSnapshot.fees,
             slotTime,
             slotDate,
             visitType: normalizedVisitType,
@@ -182,12 +207,16 @@ const bookAppointment = async (req, res) => {
             date: Date.now()
         }
 
-        const newAppointment = new appointmentModel(appointmentData)
-        await newAppointment.save()
+        try {
+            const newAppointment = new appointmentModel(appointmentData)
+            await newAppointment.save()
+        } catch (saveErr) {
+            await doctorModel.findByIdAndUpdate(docId, {
+                $pull: { [`slots_booked.${slotDate}`]: slotTime },
+            })
+            throw saveErr
+        }
 
-        // Save new slots data in docData
-        await doctorModel.findByIdAndUpdate(docId, {slots_booked})
-        
         res.json({success: true, message: 'Appointment Booked'})
 
     } catch (error) {
@@ -196,14 +225,14 @@ const bookAppointment = async (req, res) => {
     }
 }
 
-// API to reschedule an upcoming appointment
+// API to reschedule an upcoming appointment atomically
 const rescheduleAppointment = async (req, res) => {
     try {
         const userId = req.userId
-        const { appointmentId, slotDate, slotTime } = req.body
+        const { appointmentId, slotDate, slotTime } = req.body || {}
 
-        if (!appointmentId || !slotDate || !slotTime) {
-            return res.json({ success: false, message: 'Missing slot details' })
+        if (!appointmentId || !isValidSlotKey(slotDate, slotTime)) {
+            return res.json({ success: false, message: 'Missing or invalid slot details' })
         }
 
         const appointmentData = await appointmentModel.findById(appointmentId)
@@ -219,28 +248,43 @@ const rescheduleAppointment = async (req, res) => {
             return res.json({ success: false, message: 'Please select a different date or time slot' })
         }
 
-        const doctorData = await doctorModel.findById(appointmentData.docId)
-        if (!doctorData || !doctorData.available) {
-            return res.json({ success: false, message: 'Doctor not available for rescheduling' })
-        }
+        const claimedDoc = await doctorModel.findOneAndUpdate(
+            {
+                _id: appointmentData.docId,
+                available: true,
+                [`slots_booked.${slotDate}`]: { $ne: slotTime },
+            },
+            {
+                $addToSet: { [`slots_booked.${slotDate}`]: slotTime },
+            },
+            { new: true }
+        )
 
-        const slots_booked = { ...(doctorData.slots_booked || {}) }
-        const targetSlots = Array.isArray(slots_booked[slotDate]) ? slots_booked[slotDate] : []
-
-        if (targetSlots.includes(slotTime)) {
+        if (!claimedDoc) {
+            const doctorCheck = await doctorModel.findById(appointmentData.docId).select('available')
+            if (!doctorCheck || !doctorCheck.available) {
+                return res.json({ success: false, message: 'Doctor not available for rescheduling' })
+            }
             return res.json({ success: false, message: 'Selected time slot is already booked' })
         }
 
-        // Release previous slot and reserve new slot
         const oldDate = appointmentData.slotDate
         const oldTime = appointmentData.slotTime
-        if (Array.isArray(slots_booked[oldDate])) {
-            slots_booked[oldDate] = slots_booked[oldDate].filter((t) => t !== oldTime)
-        }
-        slots_booked[slotDate] = [...(Array.isArray(slots_booked[slotDate]) ? slots_booked[slotDate] : []), slotTime]
 
-        await doctorModel.findByIdAndUpdate(doctorData._id, { slots_booked })
-        await appointmentModel.findByIdAndUpdate(appointmentId, { slotDate, slotTime })
+        try {
+            await appointmentModel.findByIdAndUpdate(appointmentId, { slotDate, slotTime })
+        } catch (err) {
+            await doctorModel.findByIdAndUpdate(appointmentData.docId, {
+                $pull: { [`slots_booked.${slotDate}`]: slotTime },
+            })
+            throw err
+        }
+
+        if (isValidSlotKey(oldDate, oldTime)) {
+            await doctorModel.findByIdAndUpdate(appointmentData.docId, {
+                $pull: { [`slots_booked.${oldDate}`]: oldTime },
+            })
+        }
 
         res.json({ success: true, message: 'Appointment rescheduled successfully' })
     } catch (error) {
@@ -473,6 +517,11 @@ const stripePayment = async (req, res) => {
                 : process.env.FRONTEND_URL || "http://localhost:5173"
         ).replace(/\/+$/, "");
 
+        const stripe = getStripeClient();
+        if (!stripe) {
+            return res.json({ success: false, message: "Stripe is not configured on the server" });
+        }
+
         // Create Stripe Checkout Session
         const session = await stripe.checkout.sessions.create({
             payment_method_types: ["card"],
@@ -497,6 +546,10 @@ const stripePayment = async (req, res) => {
             }
         });
 
+        await appointmentModel.findByIdAndUpdate(appointmentId, {
+            stripeSessionId: session.id
+        });
+
         res.json({ success: true, url: session.url });
 
     } catch (error) {
@@ -505,16 +558,31 @@ const stripePayment = async (req, res) => {
     }
 };
 
-// API to verify payment
+// API to verify Stripe payment status securely
 const verifyStripe = async (req, res) => {
     try {
 
-        const { appointmentId } = req.body;
+        const { appointmentId } = req.body || {};
+        const userId = req.userId;
 
         const appointmentData = await appointmentModel.findById(appointmentId);
 
-        if (!appointmentData) {
+        if (!appointmentData || appointmentData.userId !== userId) {
             return res.json({ success: false, message: "Appointment not found" });
+        }
+
+        if (appointmentData.payment) {
+            return res.json({ success: true, message: "Payment Successful" });
+        }
+
+        const stripe = getStripeClient();
+        if (appointmentData.stripeSessionId && stripe) {
+            const session = await stripe.checkout.sessions.retrieve(appointmentData.stripeSessionId);
+            if (session?.payment_status !== "paid") {
+                return res.json({ success: false, message: "Payment not completed yet" });
+            }
+        } else if (!appointmentData.stripeSessionId) {
+            return res.json({ success: false, message: "No Stripe payment session found" });
         }
 
         await appointmentModel.findByIdAndUpdate(appointmentId, {
@@ -526,6 +594,48 @@ const verifyStripe = async (req, res) => {
     } catch (error) {
         console.log(error);
         res.json({ success: false, message: error.message });
+    }
+};
+
+// Stripe Webhook endpoint for reliable out-of-band payment confirmation
+const stripeWebhook = async (req, res) => {
+    const stripe = getStripeClient();
+    if (!stripe) {
+        return res.status(503).json({ success: false, message: "Stripe not configured" });
+    }
+
+    try {
+        const signature = req.headers["stripe-signature"];
+        let event;
+
+        if (process.env.STRIPE_WEBHOOK_SECRET) {
+            if (!signature) {
+                return res.status(400).send("Missing stripe-signature header");
+            }
+            event = stripe.webhooks.constructEvent(
+                req.body,
+                signature,
+                process.env.STRIPE_WEBHOOK_SECRET
+            );
+        } else {
+            event = JSON.parse(req.body.toString("utf8"));
+        }
+
+        if (event?.type === "checkout.session.completed") {
+            const session = event.data?.object;
+            const appointmentId = session?.metadata?.appointmentId;
+            if (appointmentId && session?.payment_status === "paid") {
+                await appointmentModel.findByIdAndUpdate(appointmentId, {
+                    payment: true,
+                    stripeSessionId: session.id || ""
+                });
+            }
+        }
+
+        return res.json({ received: true });
+    } catch (error) {
+        console.log("Stripe webhook error:", error.message);
+        return res.status(400).send(`Webhook Error: ${error.message}`);
     }
 };
 
@@ -542,5 +652,6 @@ export {
     submitDoctorReview,
     changePassword,
     stripePayment,
-    verifyStripe
+    verifyStripe,
+    stripeWebhook
 }

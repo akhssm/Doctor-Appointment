@@ -18,7 +18,8 @@ const appointmentSchema = new mongoose.Schema({
     rating: { type: Number, default: null },
     reviewComment: { type: String, default: "" },
     refunded: { type: Boolean, default: false },
-    refundedAt: { type: Number, default: null }
+    refundedAt: { type: Number, default: null },
+    stripeSessionId: { type: String, default: "" }
 })
 
 const appointmentModel = mongoose.models.appointment || mongoose.model('appointments', appointmentSchema)

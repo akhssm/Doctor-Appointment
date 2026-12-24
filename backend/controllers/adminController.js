@@ -80,10 +80,18 @@ const addDoctor = async (req, res) => {
 // API For admin login
 const loginAdmin = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password } = req.body || {};
+
+        if (!email || !password) {
+            return res.json({ success: false, message: "Email and password are required" });
+        }
 
         if (email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD) {
-            const token = jwt.sign(email+password, process.env.JWT_SECRET_KEY);
+            const token = jwt.sign(
+                { role: "admin", email },
+                process.env.JWT_SECRET_KEY,
+                { expiresIn: "7d" }
+            );
             res.json({ success: true, message: "Admin login successful", token });
 
         } else {
@@ -92,7 +100,7 @@ const loginAdmin = async (req, res) => {
 
     } catch (error) {
         console.log(error)
-        res.json({ success: false, message: "Error adding doctor" });
+        res.json({ success: false, message: "Error logging in" });
     }
 }
 

@@ -39,7 +39,11 @@ const loginDoctor = async (req, res) => {
 
     try {
 
-        const { email, password } = req.body
+        const { email, password } = req.body || {}
+        if (!email || !password) {
+            return res.json({ success: false, message: 'Email and password are required' })
+        }
+
         const doctor = await doctorModel.findOne({email})
 
         if (!doctor) {
@@ -50,7 +54,11 @@ const loginDoctor = async (req, res) => {
 
         if (isMatch) {
 
-            const token = jwt.sign({id:doctor._id}, process.env.JWT_SECRET_KEY)
+            const token = jwt.sign(
+                { id: doctor._id, role: 'doctor' },
+                process.env.JWT_SECRET_KEY,
+                { expiresIn: '7d' }
+            )
 
             res.json({success: true, token})
             
