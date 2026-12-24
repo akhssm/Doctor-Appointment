@@ -1,56 +1,72 @@
-# MediCura — Doctor Appointment Booking Platform
+# 🩺 Doctor Appointment Booking Platform
 
-A full-stack **MERN (MongoDB, Express.js, React, Node.js)** healthcare appointment platform featuring three role-separated portals (**Patient**, **Doctor**, and **Admin**), cross-portal profile/media synchronization, analytics dashboards, Cloudinary media storage, and **Stripe** online payments.
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express_5-339933?logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?logo=mongodb&logoColor=white)
+![Stripe](https://img.shields.io/badge/Payments-Stripe-635BFF?logo=stripe&logoColor=white)
+![Cloudinary](https://img.shields.io/badge/Media-Cloudinary-3448C5?logo=cloudinary&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
+A full-stack **MERN (MongoDB, Express.js, React, Node.js)** healthcare scheduling platform built around **three role-separated portals** (**Patient**, **Doctor**, and **Admin**) with real-time slot management, cross-portal profile/photo synchronization, revenue analytics, Cloudinary media uploads, and **Stripe Checkout** integration.
 
 ---
 
-## Live Deployments
+## 🚀 Live Demo
 
-- **Patient Portal:** https://doctor-appointment-frontend-qbpv.onrender.com/
-- **Admin & Doctor Portal:** https://doctor-appointment-admin-imam.onrender.com
+| Portal | Live URL | Access Role |
+| :--- | :--- | :--- |
+| 🌐 **Patient Portal** | https://doctor-appointment-frontend-qbpv.onrender.com/ | Patients |
+| 👨‍⚕️ **Admin & Doctor Portal** | https://doctor-appointment-admin-imam.onrender.com | Doctors & Administrators |
 
 ---
 
-## Tech Stack
+## 🏗️ Engineering Highlights
+
+- **🔐 Role-Separated Three-Portal Flow:** Patients sign in directly to an auth-gated booking interface, while staff workflows are isolated in a dedicated **Admin / Doctor** portal guarded by separate JWT middlewares (`authUser`, `authDoctor`, `authAdmin`).
+- **🔄 Cross-Portal Snapshot Synchronization:** Patient and doctor profile/avatar edits (`userController` and `doctorController`) propagate cleanly into embedded appointment documents via `backend/utils/enrichAppointments.js`, eliminating stale profile photos or outdated bios across Patient, Doctor, and Admin tables.
+- **📊 Operational Analytics & Status Filtering:** Admin and Doctor dashboards feature revenue breakdowns (collected vs. pending vs. cancelled), booking status filters (`Paid`, `Unpaid`, `Completed`, `Cancelled`), and search across appointments and clinicians.
+- **🩺 12-Specialty Directory & Top Specialist Highlighting:** Home page showcases featured top-rated doctors across **12 medical specialities**, paired with a responsive 5-column directory supporting speciality filtering, availability filtering, and live search.
+
+---
+
+## 🛠️ Tech Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Patient & Staff Portals** | React 19, Vite 7, Tailwind CSS v4 (`@tailwindcss/vite`), React Router DOM v7, Axios, React Toastify |
-| **Backend API** | Node.js, Express 5, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `multer`, `validator` |
-| **Database & Media** | MongoDB, Cloudinary |
-| **Payments** | Stripe Checkout |
-| **Deployment** | Render |
+| **🎨 Frontend & Admin UI** | React 19, Vite 7, Tailwind CSS v4 (`@tailwindcss/vite`), React Router DOM v7, Axios, React Toastify |
+| **⚙️ Backend API** | Node.js, Express 5, Mongoose 9, JWT (`jsonwebtoken`), `bcrypt`, `multer`, `validator` |
+| **🗄️ Database & Storage** | MongoDB, Cloudinary |
+| **💳 Payments** | Stripe Checkout |
+| **☁️ Deployment** | Render |
 
 ---
 
-## Key Features & Portals
+## ✨ Key Features by Portal
 
-### Patient Portal (`frontend/`)
-- **Auth-Gated Experience:** Dedicated Patient Login & Registration flow separated from Staff/Admin portals, with MediCura branding and persistent JWT sessions.
-- **Home & Specialist Discovery:** Hero showcase, **12 medical specialities**, and top-rated specialist highlights per speciality.
-- **5-Column Doctors Directory:** Interactive filtering by speciality and availability plus live search across doctors, along with dedicated About and Contact pages.
-- **Appointment Booking & Stripe Checkout:** Doctor profile details, fee breakdown, dynamic slot scheduling, related specialists, booking history, cancellation, and Stripe payment verification.
-- **Profile Management:** Click-to-upload Cloudinary avatar updates (`MyProfile.jsx`) and editable personal/contact details.
+### 👤 Patient Portal (`frontend/`)
+- **🔒 Auth-Gated Onboarding:** Dedicated login and registration workflow with persistent JWT session handling.
+- **🏠 Home & Specialist Showcase:** Featured top specialist per speciality across **12 specialities**, plus dedicated About and Contact pages.
+- **🔍 Doctors Directory:** 5-column grid with live search, speciality filters, and availability filtering.
+- **📅 Slot Booking & 💳 Stripe Checkout:** Real-time slot selection, consultation fee breakdown, related doctor suggestions, appointment history, booking cancellation, and Stripe payment verification.
+- **🖼️ Profile & Click-to-Upload Avatar:** Editable personal details with direct Cloudinary image upload (`MyProfile.jsx`).
 
-### Admin Portal (`admin/` — Admin Role)
-- **Operational Dashboard:** Revenue breakdown donut visualization (collected vs. pending vs. cancelled), platform KPIs (Doctors, Patients, Appointments, Revenue), and aligned **Latest Bookings** overview.
-- **All Appointments Management:** Search and filter bookings by status (`Paid`, `Unpaid`, `Completed`, `Cancelled`), inspect synced patient/doctor avatars, and cancel bookings.
-- **Doctor Onboarding & Directory:** Sidebar-driven **Add Doctor** workflow with Cloudinary image upload and specialty assignment, plus filterable **Doctors List** with instant availability toggles.
+### 👨‍⚕️ Doctor Portal (`admin/` — Doctor Role)
+- **📈 Doctor Dashboard:** Earnings metrics, appointment KPIs, trend overview, and upcoming patient queue with quick Complete/Cancel actions.
+- **📋 Appointment Management:** Searchable, status-filterable patient queue displaying synced patient avatars and inline status controls.
+- **🪪 Clinical Profile & Availability:** Two-column doctor summary card and clinical details sheet supporting click-to-upload avatar updates, fee changes, clinic address edits, clinical bio editing, and availability toggling.
 
-### Doctor Portal (`admin/` — Doctor Role)
-- **Doctor Dashboard:** Earnings summary, appointment metrics, completion tracking, and upcoming patient queue with quick Complete/Cancel actions.
-- **Appointments Queue:** Searchable, status-filterable appointment list with synced patient photos and inline status controls.
-- **Doctor Profile & Availability:** Two-column clinical summary and details sheet supporting click-to-upload avatar updates, consultation fee updates, clinic address edits, clinical bio editing, and availability toggle.
-
-### Cross-Portal Architecture Highlights
-- **Snapshot Media Synchronization:** Profile and avatar updates made by patients (`userController`) or doctors (`doctorController`) propagate cleanly to embedded appointment snapshots via `backend/utils/enrichAppointments.js`, ensuring consistent photos and details across Patient, Doctor, and Admin views.
-- **Role-Based Access Control:** Separate JWT authentication middlewares (`authUser`, `authDoctor`, `authAdmin`) protect each portal's API endpoints.
+### 👨‍💼 Admin Portal (`admin/` — Admin Role)
+- **📊 Platform & Revenue Dashboard:** Collected vs. pending vs. cancelled revenue breakdown donut visualization, KPI summary cards, and aligned **Latest Bookings** overview.
+- **🗂️ Global Appointment Controls:** Filter and search across all bookings with synced patient and doctor photos and administrative cancellation controls.
+- **➕ Doctor Onboarding & Roster Management:** Sidebar **Add Doctor** workflow with Cloudinary photo upload alongside a filterable **Doctors List** with instant availability toggles.
 
 ---
 
-## API Endpoints Overview
+## 🔌 API Endpoints Reference
 
-| Prefix | Auth | Endpoints |
+| Prefix | Middleware | Endpoints |
 | :--- | :--- | :--- |
 | `/api/user` | Public / `authUser` | `POST /register`, `POST /login`, `GET /get-profile`, `POST /update-profile`, `POST /book-appointment`, `GET /appointments`, `POST /cancel-appointment`, `POST /payment-stripe`, `POST /verify-stripe` |
 | `/api/doctor` | Public / `authDoctor` | `GET /list`, `POST /login`, `GET /appointments`, `POST /complete-appointment`, `POST /cancel-appointment`, `GET /dashboard`, `GET /profile`, `POST /update-profile` |
@@ -58,7 +74,7 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** healthcare appointme
 
 ---
 
-## Project Structure
+## 📂 Project Structure
 
 ```text
 Doctor-Appointment/
@@ -71,7 +87,7 @@ Doctor-Appointment/
 │           ├── Admin/              # Dashboard, AllAppointments, AddDoctor, DoctorsList
 │           ├── Doctor/             # DoctorDashboard, DoctorAppointments, DoctorProfile
 │           └── Login.jsx           # Role-switched Admin / Doctor login
-├── backend/                        # Express 5 REST API & MongoDB models
+├── backend/                        # Express 5 REST API & MongoDB schemas
 │   ├── config/                     # mongodb.js, cloudinary.js
 │   ├── controllers/                # adminController, doctorController, userController
 │   ├── middlewares/                # authAdmin, authDoctor, authUser, multer
@@ -89,9 +105,9 @@ Doctor-Appointment/
 
 ---
 
-## Local Setup
+## ⚙️ Local Setup
 
-### 1. Clone & Install Dependencies
+### 1️⃣ Clone & Install Dependencies
 
 ```bash
 git clone https://github.com/akhssm/Doctor-Appointment.git
@@ -102,9 +118,9 @@ npm --prefix frontend install
 npm --prefix admin install
 ```
 
-### 2. Configure Environment Variables
+### 2️⃣ Configure Environment Variables
 
-**`backend/.env`**
+**🔑 `backend/.env`**
 ```env
 PORT=4000
 MONGODB_URI=your_mongodb_connection_string
@@ -118,14 +134,14 @@ STRIPE_SECRET_KEY=your_stripe_secret_key
 FRONTEND_URL=http://localhost:5173
 ```
 
-**`frontend/.env` and `admin/.env`**
+**🔑 `frontend/.env` and `admin/.env`**
 ```env
 VITE_BACKEND_URL=http://localhost:4000
 ```
 
-### 3. Run Development Servers
+### 3️⃣ Run Development Servers
 
-Run each service in a separate terminal:
+Start each service in a separate terminal:
 
 ```bash
 npm --prefix backend run server   # http://localhost:4000
@@ -133,7 +149,7 @@ npm --prefix frontend run dev     # http://localhost:5173
 npm --prefix admin run dev        # http://localhost:5174
 ```
 
-### 4. Production Builds
+### 4️⃣ Production Builds
 
 ```bash
 npm --prefix frontend run build
@@ -142,33 +158,40 @@ npm --prefix admin run build
 
 ---
 
-## Security Features
+## 🔒 Security Highlights
 
 - Role-isolated JWT authentication (`authUser`, `authDoctor`, `authAdmin`)
-- Password hashing with `bcrypt` and input validation via `validator`
-- Protected API routes and client-side auth gating
-- Stripe server-side checkout session creation and verification
-- Environment-based secret management (`.env` excluded via `.gitignore`)
+- Password hashing with `bcrypt` and request validation via `validator`
+- Protected API endpoints and frontend/admin route guards
+- Server-side Stripe Checkout session creation and verification
+- Environment-based secret isolation (`.env` files excluded via `.gitignore`)
 
 ---
 
-## Future Enhancements
+## 🚀 Future Enhancements
 
-- Automated unit & integration test suite (Vitest / Supertest)
-- Email & SMS appointment reminders
-- Video teleconsultation integration
-- Patient reviews & ratings and prescription records
+- Automated API & UI test coverage (Vitest / Supertest)
+- Email & SMS appointment notifications
+- Video teleconsultation support
+- Patient reviews, ratings, and digital prescriptions
 
 ---
 
-## Author
+## 👨‍💻 Author
 
 **Akshay Kumar Reddy**
-- GitHub: https://github.com/akhssm
-- LinkedIn: https://www.linkedin.com/in/akshay-manda-b65757244/
+
+- 🐙 GitHub: https://github.com/akhssm
+- 💼 LinkedIn: https://www.linkedin.com/in/akshay-manda-b65757244/
 
 ---
 
-## License
+## 🤝 Contributing
 
-This project is licensed under the MIT License.
+Contributions, issues, and feature requests are welcome. Fork the repository, create a feature branch, and open a Pull Request.
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**.
