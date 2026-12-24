@@ -136,40 +136,49 @@ const bookAppointment = async (req, res) => {
     try {
 
         const userId = req.userId
-        const { docId, slotDate, slotTime } = req.body
+        const { docId, slotDate, slotTime, visitType, symptoms } = req.body
 
         const docData = await doctorModel.findById(docId).select('-password')
+
+        if (!docData) {
+            return res.json({success: false, message: 'Doctor not found'})
+        }
 
         if (!docData.available) {
             return res.json({success: false, message: 'Doctor not available'})
         }
 
-        let slots_booked = docData.slots_booked
+        let slots_booked = { ...(docData.slots_booked || {}) }
 
         // Checking for slots availability
         if (slots_booked[slotDate]) {
             if (slots_booked[slotDate].includes(slotTime)) {
                 return res.json({success: false, message: 'Slot not available'})
             } else {
-                slots_booked[slotDate].push(slotTime)
+                slots_booked[slotDate] = [...slots_booked[slotDate], slotTime]
             }
         } else {
-            slots_booked[slotDate] = []
-            slots_booked[slotDate].push(slotTime)
+            slots_booked[slotDate] = [slotTime]
         }
 
         const userData = await userModel.findById(userId).select('-password')
 
-        delete docData.slots_booked
+        const docSnapshot = docData.toObject()
+        delete docSnapshot.slots_booked
+
+        const normalizedVisitType = visitType === 'Video Consultation' ? 'Video Consultation' : 'In-Clinic'
+        const normalizedSymptoms = typeof symptoms === 'string' ? symptoms.trim().slice(0, 500) : ''
 
         const appointmentData = {
             userId,
             docId,
             userData,
-            docData,
+            docData: docSnapshot,
             amount: docData.fees,
             slotTime,
             slotDate,
+            visitType: normalizedVisitType,
+            symptoms: normalizedSymptoms,
             date: Date.now()
         }
 
@@ -184,6 +193,207 @@ const bookAppointment = async (req, res) => {
     } catch (error) {
         console.log(error)
         res.json({success: false, message: error.message})
+    }
+}
+
+// API to reschedule an upcoming appointment
+const rescheduleAppointment = async (req, res) => {
+    try {
+        const userId = req.userId
+        const { appointmentId, slotDate, slotTime } = req.body
+
+        if (!appointmentId || !slotDate || !slotTime) {
+            return res.json({ success: false, message: 'Missing slot details' })
+        }
+
+        const appointmentData = await appointmentModel.findById(appointmentId)
+        if (!appointmentData || appointmentData.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
+
+        if (appointmentData.cancelled || appointmentData.isCompleted) {
+            return res.json({ success: false, message: 'Completed or cancelled appointments cannot be rescheduled' })
+        }
+
+        if (appointmentData.slotDate === slotDate && appointmentData.slotTime === slotTime) {
+            return res.json({ success: false, message: 'Please select a different date or time slot' })
+        }
+
+        const doctorData = await doctorModel.findById(appointmentData.docId)
+        if (!doctorData || !doctorData.available) {
+            return res.json({ success: false, message: 'Doctor not available for rescheduling' })
+        }
+
+        const slots_booked = { ...(doctorData.slots_booked || {}) }
+        const targetSlots = Array.isArray(slots_booked[slotDate]) ? slots_booked[slotDate] : []
+
+        if (targetSlots.includes(slotTime)) {
+            return res.json({ success: false, message: 'Selected time slot is already booked' })
+        }
+
+        // Release previous slot and reserve new slot
+        const oldDate = appointmentData.slotDate
+        const oldTime = appointmentData.slotTime
+        if (Array.isArray(slots_booked[oldDate])) {
+            slots_booked[oldDate] = slots_booked[oldDate].filter((t) => t !== oldTime)
+        }
+        slots_booked[slotDate] = [...(Array.isArray(slots_booked[slotDate]) ? slots_booked[slotDate] : []), slotTime]
+
+        await doctorModel.findByIdAndUpdate(doctorData._id, { slots_booked })
+        await appointmentModel.findByIdAndUpdate(appointmentId, { slotDate, slotTime })
+
+        res.json({ success: true, message: 'Appointment rescheduled successfully' })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to toggle favorite doctor for a patient
+const toggleFavoriteDoctor = async (req, res) => {
+    try {
+        const userId = req.userId
+        const { docId } = req.body
+
+        if (!docId) {
+            return res.json({ success: false, message: 'Doctor ID is required' })
+        }
+
+        const user = await userModel.findById(userId)
+        if (!user) {
+            return res.json({ success: false, message: 'User not found' })
+        }
+
+        const currentFavorites = Array.isArray(user.favoriteDoctors) ? user.favoriteDoctors : []
+        const exists = currentFavorites.includes(docId)
+        const favoriteDoctors = exists
+            ? currentFavorites.filter((id) => id !== docId)
+            : [...currentFavorites, docId]
+
+        await userModel.findByIdAndUpdate(userId, { favoriteDoctors })
+
+        res.json({
+            success: true,
+            favoriteDoctors,
+            isFavorite: !exists,
+            message: exists ? 'Removed from saved doctors' : 'Added to saved doctors'
+        })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to submit verified patient review after completed appointment
+const submitDoctorReview = async (req, res) => {
+    try {
+        const userId = req.userId
+        const { appointmentId, rating, comment } = req.body
+
+        const numericRating = Number(rating)
+        if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+            return res.json({ success: false, message: 'Please select a star rating from 1 to 5' })
+        }
+
+        const appointmentData = await appointmentModel.findById(appointmentId)
+        if (!appointmentData || appointmentData.userId !== userId) {
+            return res.json({ success: false, message: 'Unauthorized action' })
+        }
+
+        if (!appointmentData.isCompleted || appointmentData.cancelled) {
+            return res.json({ success: false, message: 'Only completed appointments can be reviewed' })
+        }
+
+        if (appointmentData.rating) {
+            return res.json({ success: false, message: 'You have already reviewed this appointment' })
+        }
+
+        const [user, doctor] = await Promise.all([
+            userModel.findById(userId).select('name image'),
+            doctorModel.findById(appointmentData.docId)
+        ])
+
+        if (!doctor) {
+            return res.json({ success: false, message: 'Doctor not found' })
+        }
+
+        const cleanComment = typeof comment === 'string' ? comment.trim().slice(0, 500) : ''
+        const reviewEntry = {
+            appointmentId,
+            userId,
+            userName: user?.name || 'Verified Patient',
+            userImage: user?.image || '',
+            rating: numericRating,
+            comment: cleanComment,
+            createdAt: Date.now()
+        }
+
+        const updatedReviews = [reviewEntry, ...(Array.isArray(doctor.reviews) ? doctor.reviews : [])]
+        const reviewCount = updatedReviews.length
+        const averageRating = Number(
+            (updatedReviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / reviewCount).toFixed(1)
+        )
+
+        await doctorModel.findByIdAndUpdate(doctor._id, {
+            reviews: updatedReviews,
+            reviewCount,
+            averageRating
+        })
+
+        await appointmentModel.findByIdAndUpdate(appointmentId, {
+            rating: numericRating,
+            reviewComment: cleanComment
+        })
+
+        res.json({
+            success: true,
+            message: 'Thank you for rating your consultation',
+            averageRating,
+            reviewCount
+        })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to change patient password securely
+const changePassword = async (req, res) => {
+    try {
+        const userId = req.userId
+        const { currentPassword, newPassword } = req.body
+
+        if (!currentPassword || !newPassword) {
+            return res.json({ success: false, message: 'Both current and new password are required' })
+        }
+
+        if (newPassword.length < 8) {
+            return res.json({ success: false, message: 'New password must be at least 8 characters' })
+        }
+
+        if (currentPassword === newPassword) {
+            return res.json({ success: false, message: 'New password must be different from current password' })
+        }
+
+        const user = await userModel.findById(userId)
+        if (!user) {
+            return res.json({ success: false, message: 'User not found' })
+        }
+
+        const isMatch = await bcrypt.compare(currentPassword, user.password)
+        if (!isMatch) {
+            return res.json({ success: false, message: 'Current password is incorrect' })
+        }
+
+        const salt = await bcrypt.genSalt(10)
+        const hashedPassword = await bcrypt.hash(newPassword, salt)
+
+        await userModel.findByIdAndUpdate(userId, { password: hashedPassword })
+
+        res.json({ success: true, message: 'Password updated successfully' })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
     }
 }
 
@@ -319,4 +529,18 @@ const verifyStripe = async (req, res) => {
     }
 };
 
-export {registerUser, loginUser, getProfile, updateProfile, bookAppointment, listAppointment, cancelAppointment, stripePayment, verifyStripe}
+export {
+    registerUser,
+    loginUser,
+    getProfile,
+    updateProfile,
+    bookAppointment,
+    listAppointment,
+    cancelAppointment,
+    rescheduleAppointment,
+    toggleFavoriteDoctor,
+    submitDoctorReview,
+    changePassword,
+    stripePayment,
+    verifyStripe
+}

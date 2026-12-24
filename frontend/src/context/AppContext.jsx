@@ -63,6 +63,41 @@ const AppContextProvider = (props) => {
         }
     }
 
+    const favoriteDoctors = Array.isArray(userData?.favoriteDoctors) ? userData.favoriteDoctors : []
+
+    const toggleFavoriteDoctor = async (docId) => {
+        if (!token) {
+            toast.warn('Login to save favorite doctors')
+            return
+        }
+
+        const prevFavorites = favoriteDoctors
+        const exists = prevFavorites.includes(docId)
+        const optimistic = exists
+            ? prevFavorites.filter((id) => id !== docId)
+            : [...prevFavorites, docId]
+
+        setUserData((prev) => (prev ? { ...prev, favoriteDoctors: optimistic } : prev))
+
+        try {
+            const { data } = await axios.post(
+                backendurl + '/api/user/toggle-favorite',
+                { docId },
+                { headers: { token } }
+            )
+            if (data.success) {
+                setUserData((prev) => (prev ? { ...prev, favoriteDoctors: data.favoriteDoctors } : prev))
+                toast.success(data.message)
+            } else {
+                setUserData((prev) => (prev ? { ...prev, favoriteDoctors: prevFavorites } : prev))
+                toast.error(data.message)
+            }
+        } catch (error) {
+            setUserData((prev) => (prev ? { ...prev, favoriteDoctors: prevFavorites } : prev))
+            toast.error(error.message)
+        }
+    }
+
     const value = {
         doctors, getDoctorsData,
         currencySymbol, 
@@ -70,6 +105,8 @@ const AppContextProvider = (props) => {
         backendurl,
         userData, setUserData,
         loadUserProfileData,
+        favoriteDoctors,
+        toggleFavoriteDoctor,
         isCheckingAuth
     }
 

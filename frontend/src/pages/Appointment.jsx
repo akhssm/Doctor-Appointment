@@ -5,11 +5,11 @@ import { assets } from '../assets/assets'
 import RelatedDoctors from '../components/RelatedDoctors'
 import { toast } from 'react-toastify'
 import axios from 'axios'
+import { DAYS_OF_WEEK, buildUpcomingDays, getSymptomsForSpeciality, groupSlotsByPeriod } from '../utils/slotUtils'
 
 const Appointment = () => {
   const { docId } = useParams()
-  const { doctors, currencySymbol, backendurl, token, getDoctorsData } = useContext(AppContext)
-  const daysOfWeek = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
+  const { doctors, currencySymbol, backendurl, token, getDoctorsData, favoriteDoctors, toggleFavoriteDoctor } = useContext(AppContext)
 
   const navigate = useNavigate()
 
@@ -17,6 +17,8 @@ const Appointment = () => {
   const [docSlots, setDocSlots] = useState([])
   const [slotIndex, setSlotIndex] = useState(0)
   const [slotTime, setSlotTime] = useState('')
+  const [visitType, setVisitType] = useState('In-Clinic')
+  const [symptoms, setSymptoms] = useState('')
   const [isBooking, setIsBooking] = useState(false)
 
   useEffect(() => {
@@ -26,54 +28,13 @@ const Appointment = () => {
   }, [doctors, docId])
 
   useEffect(() => {
+    setSymptoms('')
+  }, [docId])
+
+  useEffect(() => {
     if (!docInfo) return
 
-    const today = new Date()
-    const days = []
-
-    for (let i = 0; i < 7; i++) {
-      const dayBase = new Date(today)
-      dayBase.setDate(today.getDate() + i)
-      dayBase.setHours(0, 0, 0, 0)
-
-      const currentDate = new Date(today)
-      currentDate.setDate(today.getDate() + i)
-
-      const endTime = new Date(today)
-      endTime.setDate(today.getDate() + i)
-      endTime.setHours(21, 0, 0, 0)
-
-      if (i === 0) {
-        currentDate.setHours(currentDate.getHours() > 10 ? currentDate.getHours() + 1 : 10)
-        currentDate.setMinutes(currentDate.getMinutes() > 30 ? 30 : 0, 0, 0)
-      } else {
-        currentDate.setHours(10, 0, 0, 0)
-      }
-
-      const timeSlots = []
-      const bookedMap = docInfo.slots_booked || {}
-
-      while (currentDate < endTime) {
-        const formattedTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        const day = currentDate.getDate()
-        const month = currentDate.getMonth() + 1
-        const year = currentDate.getFullYear()
-        const slotDate = `${day}_${month}_${year}`
-
-        const isBooked = bookedMap[slotDate] && bookedMap[slotDate].includes(formattedTime)
-        if (!isBooked) {
-          timeSlots.push({
-            datetime: new Date(currentDate),
-            time: formattedTime,
-          })
-        }
-
-        currentDate.setMinutes(currentDate.getMinutes() + 30)
-      }
-
-      days.push({ dateObj: dayBase, slots: timeSlots })
-    }
-
+    const days = buildUpcomingDays(docInfo.slots_booked || {})
     setDocSlots(days)
     const firstAvailableDay = days.findIndex((d) => d.slots.length > 0)
     setSlotIndex(firstAvailableDay >= 0 ? firstAvailableDay : 0)
@@ -81,19 +42,35 @@ const Appointment = () => {
   }, [docInfo])
 
   const selectedDay = docSlots[slotIndex]
-
-  const groupedSlots = useMemo(() => {
-    const slots = selectedDay?.slots || []
-    return [
-      { title: 'Morning', items: slots.filter((s) => s.datetime.getHours() < 12) },
-      { title: 'Afternoon', items: slots.filter((s) => s.datetime.getHours() >= 12 && s.datetime.getHours() < 17) },
-      { title: 'Evening', items: slots.filter((s) => s.datetime.getHours() >= 17) },
-    ]
-  }, [selectedDay])
+  const groupedSlots = useMemo(() => groupSlotsByPeriod(selectedDay?.slots || []), [selectedDay])
 
   const handleSelectDay = (idx) => {
     setSlotIndex(idx)
     setSlotTime('')
+  }
+
+  const specialitySymptoms = useMemo(
+    () => getSymptomsForSpeciality(docInfo?.speciality),
+    [docInfo?.speciality]
+  )
+
+  const parsedSymptomTokens = useMemo(
+    () => symptoms.split(',').map((item) => item.trim()).filter(Boolean),
+    [symptoms]
+  )
+
+  const isSymptomSelected = (chip) =>
+    parsedSymptomTokens.some((tokenItem) => tokenItem.toLowerCase() === chip.toLowerCase())
+
+  const handleToggleSymptomChip = (chip) => {
+    setSymptoms((prev) => {
+      const tokens = prev.split(',').map((item) => item.trim()).filter(Boolean)
+      const exists = tokens.some((item) => item.toLowerCase() === chip.toLowerCase())
+      if (exists) {
+        return tokens.filter((item) => item.toLowerCase() !== chip.toLowerCase()).join(', ')
+      }
+      return [...tokens, chip].join(', ').slice(0, 500)
+    })
   }
 
   const bookAppointment = async () => {
@@ -114,12 +91,15 @@ const Appointment = () => {
 
     setIsBooking(true)
     try {
-      const date = selectedDay.dateObj
-      const slotDate = `${date.getDate()}_${date.getMonth() + 1}_${date.getFullYear()}`
-
       const { data } = await axios.post(
         backendurl + '/api/user/book-appointment',
-        { docId, slotDate, slotTime },
+        {
+          docId,
+          slotDate: selectedDay.slotDateKey,
+          slotTime,
+          visitType,
+          symptoms: symptoms.trim(),
+        },
         { headers: { token } }
       )
 
@@ -151,6 +131,10 @@ const Appointment = () => {
     ? selectedDay.dateObj.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })
     : ''
 
+  const isFavorite = favoriteDoctors.includes(docInfo._id)
+  const reviews = Array.isArray(docInfo.reviews) ? docInfo.reviews : []
+  const hasReviews = Number(docInfo.reviewCount) > 0
+
   return (
     <div className='space-y-6 py-2'>
       {/* ---------- Doctor Details Card ---------- */}
@@ -172,17 +156,32 @@ const Appointment = () => {
         </div>
 
         <div className='md:col-span-9 space-y-3.5'>
-          <div className='flex flex-wrap items-center gap-2.5'>
+          <div className='flex flex-wrap items-center justify-between gap-3'>
             <h1 className='text-2xl sm:text-3xl font-semibold text-gray-900 flex items-center gap-2'>
               {docInfo.name}
               <img className='w-5 h-5' src={assets.verified_icon} alt="Verified" />
             </h1>
+
+            <button
+              type='button'
+              onClick={() => toggleFavoriteDoctor(docInfo._id)}
+              className={`px-4 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer inline-flex items-center gap-1.5 ${
+                isFavorite
+                  ? 'bg-rose-50 border-rose-200 text-rose-600'
+                  : 'bg-[#F8FAFF] border-indigo-100 text-gray-600 hover:border-rose-200 hover:text-rose-600'
+              }`}
+            >
+              <span>{isFavorite ? '♥ Saved' : '♡ Save Doctor'}</span>
+            </button>
           </div>
 
           <div className='flex flex-wrap items-center gap-2.5 text-sm text-gray-600'>
             <span className='font-medium text-primary'>{docInfo.degree} · {docInfo.speciality}</span>
             <span className='px-3 py-0.5 rounded-full border border-indigo-100 bg-[#F8FAFF] text-xs font-semibold text-gray-700'>
               {docInfo.experience}
+            </span>
+            <span className='px-3 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-xs font-semibold text-amber-700'>
+              ★ {hasReviews ? `${Number(docInfo.averageRating).toFixed(1)} (${docInfo.reviewCount} review${docInfo.reviewCount === 1 ? '' : 's'})` : 'New Specialist'}
             </span>
           </div>
 
@@ -207,12 +206,12 @@ const Appointment = () => {
         </div>
       </div>
 
-      {/* ---------- Grouped Booking Slots Card ---------- */}
+      {/* ---------- Grouped Booking Slots & Consultation Details Card ---------- */}
       <div className='bg-white border border-indigo-100 rounded-3xl p-5 sm:p-7 shadow-xs space-y-6'>
         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-50 pb-4'>
           <div>
             <h2 className='text-lg sm:text-xl font-semibold text-gray-900'>Schedule Appointment</h2>
-            <p className='text-xs sm:text-sm text-gray-500'>Choose a date and preferred time slot</p>
+            <p className='text-xs sm:text-sm text-gray-500'>Choose a date, time slot, and share brief visit notes</p>
           </div>
           {!docInfo.available && (
             <span className='px-3.5 py-1.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold'>
@@ -241,7 +240,7 @@ const Appointment = () => {
                         : 'bg-gray-50 border-gray-200 text-gray-400'
                   }`}
                 >
-                  <p className='text-xs font-medium opacity-80'>{daysOfWeek[day.dateObj.getDay()]}</p>
+                  <p className='text-xs font-medium opacity-80'>{DAYS_OF_WEEK[day.dateObj.getDay()]}</p>
                   <p className='text-base font-bold mt-0.5'>{day.dateObj.getDate()}</p>
                   <p className='text-[11px] opacity-75 mt-0.5'>
                     {hasSlots ? `${day.slots.length} slots` : 'Full'}
@@ -295,18 +294,94 @@ const Appointment = () => {
           )}
         </div>
 
+        {/* Step 3: Consultation Mode & Symptoms */}
+        <div className='grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-indigo-50'>
+          <div className='md:col-span-4 space-y-2.5'>
+            <p className='text-xs font-bold uppercase tracking-wider text-primary'>3. Consultation Mode</p>
+            <div className='grid grid-cols-2 gap-2.5'>
+              {['In-Clinic', 'Video Consultation'].map((mode) => (
+                <button
+                  key={mode}
+                  type='button'
+                  onClick={() => setVisitType(mode)}
+                  className={`py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                    visitType === mode
+                      ? 'bg-primary text-white border-primary shadow-xs'
+                      : 'bg-[#F8FAFF] border-indigo-100 text-gray-700 hover:border-primary/40'
+                  }`}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className='md:col-span-8 space-y-2.5'>
+            <div className='flex items-center justify-between gap-2'>
+              <p className='text-xs font-bold uppercase tracking-wider text-primary'>
+                {docInfo.speciality} Symptoms / Reason for Visit{' '}
+                <span className='font-normal text-gray-400 normal-case'>(Optional)</span>
+              </p>
+              <div className='flex items-center gap-3'>
+                {symptoms.trim() && (
+                  <button
+                    type='button'
+                    onClick={() => setSymptoms('')}
+                    className='text-[11px] font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer'
+                  >
+                    Clear all
+                  </button>
+                )}
+                <span className='text-[11px] text-gray-400'>{symptoms.length}/500</span>
+              </div>
+            </div>
+
+            <div className='flex flex-wrap gap-1.5'>
+              {specialitySymptoms.map((chip) => {
+                const selected = isSymptomSelected(chip)
+                return (
+                  <button
+                    key={chip}
+                    type='button'
+                    onClick={() => handleToggleSymptomChip(chip)}
+                    aria-pressed={selected}
+                    title={selected ? `Remove "${chip}"` : `Select "${chip}"`}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-medium cursor-pointer transition-all ${
+                      selected
+                        ? 'bg-primary border-primary text-white shadow-xs'
+                        : 'bg-[#F8FAFF] hover:bg-[#EEF2FF] border-indigo-100 text-gray-600'
+                    }`}
+                  >
+                    <span>{chip}</span>
+                    <span className='font-bold leading-none'>{selected ? '×' : '+'}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={symptoms}
+              onChange={(e) => setSymptoms(e.target.value)}
+              placeholder={`Describe your ${docInfo.speciality.toLowerCase()} symptoms, duration, or questions for the doctor...`}
+              className='w-full rounded-xl border border-indigo-100 bg-[#F8FAFF] px-3.5 py-2.5 text-xs sm:text-sm text-gray-800 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:border-primary resize-none'
+            />
+          </div>
+        </div>
+
         {/* Live Summary & Book CTA */}
         <div className='rounded-2xl bg-[#F2F3FF] border border-indigo-100 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
           <div className='text-xs sm:text-sm text-gray-700'>
             <span className='font-semibold text-primary'>Booking Summary: </span>
             {slotTime ? (
               <span className='font-medium'>
-                {formattedSelectedDate} at <strong>{slotTime.toLowerCase()}</strong> · Consultation Fee{' '}
+                {formattedSelectedDate} at <strong>{slotTime.toLowerCase()}</strong> · {visitType} · Fee{' '}
                 <strong>{currencySymbol}{docInfo.fees}</strong>
               </span>
             ) : (
               <span className='text-gray-500'>
-                {formattedSelectedDate} — select a time slot above to continue
+                {formattedSelectedDate} ({visitType}) — select a time slot above to continue
               </span>
             )}
           </div>
@@ -320,6 +395,61 @@ const Appointment = () => {
             {isBooking ? 'Booking...' : 'Confirm & Book Appointment →'}
           </button>
         </div>
+      </div>
+
+      {/* ---------- Verified Patient Reviews ---------- */}
+      <div className='bg-white border border-indigo-100 rounded-3xl p-5 sm:p-7 shadow-xs space-y-4'>
+        <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-50 pb-4'>
+          <div>
+            <h2 className='text-lg sm:text-xl font-semibold text-gray-900'>Verified Patient Reviews</h2>
+            <p className='text-xs sm:text-sm text-gray-500'>
+              Feedback submitted by patients after completed appointments
+            </p>
+          </div>
+
+          {hasReviews && (
+            <div className='px-4 py-2 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold'>
+              ★ {Number(docInfo.averageRating).toFixed(1)} out of 5 · {docInfo.reviewCount} review{docInfo.reviewCount === 1 ? '' : 's'}
+            </div>
+          )}
+        </div>
+
+        {reviews.length > 0 ? (
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+            {reviews.slice(0, 6).map((rev, idx) => (
+              <div key={rev.appointmentId || idx} className='rounded-2xl bg-[#F8FAFF] border border-indigo-100 p-4 space-y-2.5'>
+                <div className='flex items-center justify-between gap-3'>
+                  <div className='flex items-center gap-2.5'>
+                    {rev.userImage ? (
+                      <img src={rev.userImage} alt={rev.userName} className='w-8 h-8 rounded-full object-cover border border-indigo-100' />
+                    ) : (
+                      <div className='w-8 h-8 rounded-full bg-indigo-100 text-primary text-xs font-bold flex items-center justify-center'>
+                        {(rev.userName || 'P')[0]}
+                      </div>
+                    )}
+                    <div>
+                      <p className='text-xs font-semibold text-gray-900'>{rev.userName || 'Verified Patient'}</p>
+                      <p className='text-[11px] text-gray-400'>
+                        {rev.createdAt ? new Date(rev.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Verified Visit'}
+                      </p>
+                    </div>
+                  </div>
+                  <span className='px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold'>
+                    {'★'.repeat(rev.rating || 5)}
+                  </span>
+                </div>
+
+                {rev.comment && (
+                  <p className='text-xs sm:text-sm text-gray-600 leading-relaxed'>{rev.comment}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className='rounded-2xl bg-[#F8FAFF] border border-indigo-100 p-6 text-center text-xs sm:text-sm text-gray-500'>
+            No verified reviews yet. Patients can submit a rating once their consultation is marked completed.
+          </div>
+        )}
       </div>
 
       {/* ---------- Related Doctors ---------- */}

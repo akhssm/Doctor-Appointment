@@ -11,7 +11,12 @@ const appointmentSchema = new mongoose.Schema({
     date: { type: Number, required: true },
     cancelled: { type: Boolean, default: false },
     payment: { type: Boolean, default: false },
-    isCompleted: { type: Boolean, default: false }
+    isCompleted: { type: Boolean, default: false },
+    visitType: { type: String, default: "In-Clinic" },
+    symptoms: { type: String, default: "" },
+    prescription: { type: Object, default: null },
+    rating: { type: Number, default: null },
+    reviewComment: { type: String, default: "" }
 })
 
 const appointmentModel = mongoose.models.appointment || mongoose.model('appointments', appointmentSchema)
