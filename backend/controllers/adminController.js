@@ -5,6 +5,7 @@ import doctorModel from "../models/doctorModel.js";
 import jwt from "jsonwebtoken";
 import appointmentModel from "../models/appointmentModel.js";
 import userModel from "../models/userModel.js";
+import { enrichAppointmentsWithLatestMedia } from "../utils/enrichAppointments.js";
 
 
 // API for adding doctor
@@ -20,6 +21,10 @@ const addDoctor = async (req, res) => {
             return res.json({ success: false, message: "All fields are required" });
         }
 
+        if (!imageFile) {
+            return res.json({ success: false, message: "Doctor profile image is required" });
+        }
+
         // validating email file
         if (!validator.isEmail(email)) {
             return res.json({ success: false, message: "Invalid email address" });
@@ -28,6 +33,11 @@ const addDoctor = async (req, res) => {
         // validating Strong password
         if(password.length < 8) {
             return res.json({ success: false, message: "Password must be at least 8 characters long" });
+        }
+
+        const existingDoctor = await doctorModel.findOne({ email });
+        if (existingDoctor) {
+            return res.json({ success: false, message: "A doctor with this email already exists" });
         }
 
         // hashing doctor password
@@ -47,7 +57,7 @@ const addDoctor = async (req, res) => {
             degree,
             experience,
             about,
-            fees,
+            fees: Number(fees),
             address: JSON.parse(address),
             date: Date.now(),
         }
@@ -59,6 +69,9 @@ const addDoctor = async (req, res) => {
 
     } catch (error) {
         console.log(error)
+        if (error?.code === 11000) {
+            return res.json({ success: false, message: "A doctor with this email already exists" });
+        }
         res.json({ success: false, message: "Error adding doctor" });
     }
         
@@ -100,8 +113,9 @@ const appointmentsAdmin = async (req, res) => {
 
     try {
 
-        const appointments = await appointmentModel.find({})
-        res.json({success: true, appointments})
+        const appointments = await appointmentModel.find({});
+        const enriched = await enrichAppointmentsWithLatestMedia(appointments);
+        res.json({success: true, appointments: enriched})
         
     } catch (error) {
         console.log(error)
@@ -154,12 +168,15 @@ const adminDashboard = async (req, res) => {
             }
         })
 
+        const latestRaw = [...appointments].reverse().slice(0, 5)
+        const latestAppointments = await enrichAppointmentsWithLatestMedia(latestRaw)
+
         const dashData = {
             doctors: doctors.length,
             appointments: appointments.length,
             patients: users.length,
             earnings,
-            latestAppointments: [...appointments].reverse().slice(0, 5)
+            latestAppointments
         }
 
         res.json({success: true, dashData})

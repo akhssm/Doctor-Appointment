@@ -1,7 +1,9 @@
 import doctorModel from "../models/doctorModel.js";
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
+import { v2 as cloudinary } from 'cloudinary'
 import appointmentModel from "../models/appointmentModel.js";
+import { enrichAppointmentsWithLatestMedia } from "../utils/enrichAppointments.js";
 
 const changeAvailability = async (req, res) => {
     try {
@@ -67,8 +69,9 @@ const appointmentsDoctor = async (req, res) => {
     try {
 
         const appointments = await appointmentModel.find({ docId: req.docId })
+        const enriched = await enrichAppointmentsWithLatestMedia(appointments)
 
-        res.json({success: true, appointments})
+        res.json({success: true, appointments: enriched})
         
     } catch (error) {
         console.log(error)
@@ -148,11 +151,13 @@ const doctorDashboard = async (req, res) => {
             }
         })
 
+        const latestAppointments = await enrichAppointmentsWithLatestMedia([...appointments].reverse().slice(0, 5))
+
         const dashData = {
             earnings,
             appointments: appointments.length,
             patients: patients.length,
-            latestAppointments: appointments.reverse().slice(0, 5)
+            latestAppointments
         }
 
         res.json({success: true, dashData})
@@ -185,9 +190,34 @@ const updateDoctorProfile = async (req, res) => {
     try {
 
         const docId = req.docId
-        const { fees, address, available } = req.body
+        const { fees, address, available, about } = req.body
+        const imageFile = req.file
 
-        await doctorModel.findByIdAndUpdate(docId, {fees, address, available})
+        const parsedAddress = typeof address === 'string' ? JSON.parse(address) : address
+        const parsedAvailable = typeof available === 'string' ? available === 'true' : Boolean(available)
+
+        const updateFields = {
+            fees: Number(fees),
+            address: parsedAddress,
+            available: parsedAvailable
+        }
+
+        if (typeof about === 'string' && about.trim()) {
+            updateFields.about = about.trim()
+        }
+
+        if (imageFile) {
+            const imageUpload = await cloudinary.uploader.upload(imageFile.path, { resource_type: 'image' })
+            updateFields.image = imageUpload.secure_url
+        }
+
+        const updatedDoctor = await doctorModel
+            .findByIdAndUpdate(docId, updateFields, { new: true })
+            .select(['-password', '-slots_booked'])
+
+        if (updatedDoctor) {
+            await appointmentModel.updateMany({ docId }, { $set: { docData: updatedDoctor } })
+        }
 
         res.json({success: true, message: 'Profile Updated'})
         
