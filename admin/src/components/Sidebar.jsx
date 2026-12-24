@@ -52,8 +52,17 @@ const Sidebar = () => {
           <NavLink className={navLinkClass} to='/doctors-list'>
             {({ isActive }) => (
               <>
-                <img className={iconClass(isActive)} src={assets.people_icon} alt="" />
+                <img className={iconClass(isActive)} src={assets.doctor_icon} alt="" />
                 <span className='whitespace-nowrap'>Doctors List</span>
+              </>
+            )}
+          </NavLink>
+
+          <NavLink className={navLinkClass} to='/patients-list'>
+            {({ isActive }) => (
+              <>
+                <img className={iconClass(isActive)} src={assets.people_icon} alt="" />
+                <span className='whitespace-nowrap'>Patients</span>
               </>
             )}
           </NavLink>

@@ -6,12 +6,17 @@ import { toast } from 'react-toastify'
 
 const MyProfile = () => {
   const navigate = useNavigate()
-  const { userData, setUserData, token, backendurl, loadUserProfileData } = useContext(AppContext)
+  const { userData, setUserData, token, backendurl, loadUserProfileData, favoriteDoctors } = useContext(AppContext)
 
   const [isEdit, setIsEdit] = useState(false)
   const [image, setImage] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
+  const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
 
   const handleCancel = async () => {
     setIsEdit(false)
@@ -104,6 +109,47 @@ const MyProfile = () => {
     }
   }
 
+  const updateUserPassword = async (e) => {
+    e.preventDefault()
+    if (isUpdatingPassword) return
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return toast.error('Please fill in all password fields.')
+    }
+
+    if (newPassword.length < 8) {
+      return toast.error('New password must be at least 8 characters.')
+    }
+
+    if (newPassword !== confirmPassword) {
+      return toast.error('New password and confirmation do not match.')
+    }
+
+    setIsUpdatingPassword(true)
+    try {
+      const { data } = await axios.post(
+        backendurl + '/api/user/change-password',
+        { currentPassword, newPassword },
+        { headers: { token } }
+      )
+
+      if (data.success) {
+        toast.success(data.message)
+        setCurrentPassword('')
+        setNewPassword('')
+        setConfirmPassword('')
+        setShowPasswordForm(false)
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      console.log(error)
+      toast.error(error.message)
+    } finally {
+      setIsUpdatingPassword(false)
+    }
+  }
+
   const inputClassName =
     'w-full rounded-xl border border-indigo-200 bg-[#F8FAFF] px-3.5 py-2 text-sm text-gray-800 focus:bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all'
 
@@ -174,11 +220,20 @@ const MyProfile = () => {
             <span>Book New Doctor</span>
             <span>→</span>
           </button>
+          <button
+            type='button'
+            onClick={() => { navigate('/doctors?saved=1'); scrollTo(0, 0) }}
+            className='w-full px-4 py-2.5 rounded-xl bg-[#F8FAFF] hover:bg-rose-50 border border-indigo-100 hover:border-rose-200 text-gray-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer'
+          >
+            <span>Saved Doctors</span>
+            <span className='px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200'>{favoriteDoctors.length}</span>
+          </button>
         </div>
       </div>
 
-      {/* -------- Right Structured Account Details -------- */}
-      <div className='lg:col-span-8 bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6'>
+      {/* -------- Right Structured Account Details + Security -------- */}
+      <div className='lg:col-span-8 space-y-6'>
+        <div className='bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6'>
         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-indigo-100 pb-4'>
           <div>
             <h2 className='text-lg sm:text-xl font-semibold text-gray-900'>Account Details</h2>
@@ -321,6 +376,70 @@ const MyProfile = () => {
               </div>
             </div>
           </div>
+        </div>
+        </div>
+
+        {/* -------- Password & Security Card -------- */}
+        <div className='bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4'>
+          <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+            <div>
+              <h2 className='text-lg font-semibold text-gray-900'>Security &amp; Password</h2>
+              <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
+                Update your account password (minimum 8 characters).
+              </p>
+            </div>
+            <button
+              type='button'
+              onClick={() => setShowPasswordForm((prev) => !prev)}
+              className='px-5 py-2 rounded-full border border-indigo-200 bg-[#F8FAFF] hover:bg-[#EEF2FF] text-primary text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto'
+            >
+              {showPasswordForm ? 'Close' : 'Change Password'}
+            </button>
+          </div>
+
+          {showPasswordForm && (
+            <form onSubmit={updateUserPassword} className='grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-indigo-50'>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>Current Password</label>
+                <input
+                  type='password'
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder='Enter current password'
+                  className={inputClassName}
+                />
+              </div>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>New Password</label>
+                <input
+                  type='password'
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder='Min. 8 characters'
+                  className={inputClassName}
+                />
+              </div>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>Confirm New Password</label>
+                <input
+                  type='password'
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder='Re-enter new password'
+                  className={inputClassName}
+                />
+              </div>
+              <div className='sm:col-span-3 flex justify-end'>
+                <button
+                  type='submit'
+                  disabled={isUpdatingPassword}
+                  className='px-6 py-2 rounded-full bg-primary hover:bg-[#4e5ef0] disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer'
+                >
+                  {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>

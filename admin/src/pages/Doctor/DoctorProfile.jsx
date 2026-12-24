@@ -15,6 +15,11 @@ const DoctorProfile = () => {
   const [image, setImage] = useState(null)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false)
+  const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false)
 
   useEffect(() => {
     if (dToken) {
@@ -114,6 +119,46 @@ const DoctorProfile = () => {
     }
   }
 
+  const updateDoctorPassword = async (e) => {
+    e.preventDefault()
+    if (isUpdatingPassword) return
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return toast.error('Please fill in all password fields.')
+    }
+
+    if (newPassword.length < 8) {
+      return toast.error('New password must be at least 8 characters.')
+    }
+
+    if (newPassword !== confirmPassword) {
+      return toast.error('New password and confirmation do not match.')
+    }
+
+    setIsUpdatingPassword(true)
+    try {
+      const { data } = await axios.post(
+        backendUrl + '/api/doctor/change-password',
+        { currentPassword, newPassword },
+        { headers: { dToken } }
+      )
+
+      if (data.success) {
+        toast.success(data.message)
+        setCurrentPassword('')
+        setNewPassword('')
+        setConfirmPassword('')
+        setShowPasswordForm(false)
+      } else {
+        toast.error(data.message)
+      }
+    } catch (error) {
+      toast.error(error.message)
+    } finally {
+      setIsUpdatingPassword(false)
+    }
+  }
+
   const inputClassName =
     'w-full rounded-xl border border-indigo-200 bg-[#F8FAFF] px-3.5 py-2 text-sm text-gray-800 focus:bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all'
 
@@ -163,9 +208,14 @@ const DoctorProfile = () => {
           <p className='text-xs font-semibold text-primary'>
             {profileData.degree} · {profileData.speciality}
           </p>
-          <span className='inline-block mt-1 px-3 py-0.5 rounded-full bg-[#F8FAFF] border border-indigo-100 text-xs font-medium text-gray-600'>
-            {profileData.experience}
-          </span>
+          <div className='flex flex-wrap items-center justify-center gap-1.5 mt-1'>
+            <span className='inline-block px-3 py-0.5 rounded-full bg-[#F8FAFF] border border-indigo-100 text-xs font-medium text-gray-600'>
+              {profileData.experience}
+            </span>
+            <span className='inline-block px-3 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-700'>
+              ★ {Number(profileData.reviewCount) > 0 ? `${Number(profileData.averageRating).toFixed(1)} (${profileData.reviewCount})` : 'New'}
+            </span>
+          </div>
           {profileData.email && (
             <p className='text-xs text-gray-400 pt-1 break-all'>{profileData.email}</p>
           )}
@@ -191,8 +241,9 @@ const DoctorProfile = () => {
         </div>
       </div>
 
-      {/* -------- Right Practice & Clinic Details Sheet -------- */}
-      <div className='lg:col-span-8 bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6'>
+      {/* -------- Right Practice Details + Reviews + Security -------- */}
+      <div className='lg:col-span-8 space-y-6'>
+        <div className='bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6'>
         <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-indigo-100 pb-4'>
           <div>
             <h2 className='text-lg sm:text-xl font-semibold text-gray-900'>Profile &amp; Settings</h2>
@@ -346,6 +397,99 @@ const DoctorProfile = () => {
               <p className='text-sm text-gray-600 leading-relaxed'>{profileData.about}</p>
             )}
           </div>
+        </div>
+        </div>
+
+        {/* -------- Verified Patient Reviews -------- */}
+        {Array.isArray(profileData.reviews) && profileData.reviews.length > 0 && (
+          <div className='bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4'>
+            <div className='flex items-center justify-between gap-3 border-b border-indigo-50 pb-3'>
+              <div>
+                <h2 className='text-lg font-semibold text-gray-900'>Patient Feedback</h2>
+                <p className='text-xs text-gray-500 mt-0.5'>
+                  {profileData.reviewCount} verified review{profileData.reviewCount === 1 ? '' : 's'}
+                </p>
+              </div>
+              <span className='px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold'>
+                ★ {Number(profileData.averageRating).toFixed(1)} / 5
+              </span>
+            </div>
+
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
+              {profileData.reviews.slice(0, 4).map((rev, idx) => (
+                <div key={rev.appointmentId || idx} className='rounded-2xl bg-[#F8FAFF] border border-indigo-100 p-4 space-y-1.5'>
+                  <div className='flex items-center justify-between gap-2'>
+                    <p className='text-xs font-semibold text-gray-900 truncate'>{rev.userName || 'Verified Patient'}</p>
+                    <span className='text-xs font-semibold text-amber-600'>{'★'.repeat(rev.rating || 5)}</span>
+                  </div>
+                  {rev.comment && <p className='text-xs text-gray-600 leading-relaxed'>{rev.comment}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* -------- Security & Password Card -------- */}
+        <div className='bg-white border border-indigo-100 rounded-3xl p-6 sm:p-8 shadow-xs space-y-4'>
+          <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+            <div>
+              <h2 className='text-lg font-semibold text-gray-900'>Security &amp; Password</h2>
+              <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
+                Update your staff login password (minimum 8 characters).
+              </p>
+            </div>
+            <button
+              type='button'
+              onClick={() => setShowPasswordForm((prev) => !prev)}
+              className='px-5 py-2 rounded-full border border-indigo-200 bg-[#F8FAFF] hover:bg-[#EEF2FF] text-primary text-xs font-semibold transition-colors cursor-pointer self-start sm:self-auto'
+            >
+              {showPasswordForm ? 'Close' : 'Change Password'}
+            </button>
+          </div>
+
+          {showPasswordForm && (
+            <form onSubmit={updateDoctorPassword} className='grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-indigo-50'>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>Current Password</label>
+                <input
+                  type='password'
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder='Enter current password'
+                  className={inputClassName}
+                />
+              </div>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>New Password</label>
+                <input
+                  type='password'
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder='Min. 8 characters'
+                  className={inputClassName}
+                />
+              </div>
+              <div>
+                <label className='block text-xs font-medium text-gray-500 mb-1'>Confirm New Password</label>
+                <input
+                  type='password'
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder='Re-enter new password'
+                  className={inputClassName}
+                />
+              </div>
+              <div className='sm:col-span-3 flex justify-end'>
+                <button
+                  type='submit'
+                  disabled={isUpdatingPassword}
+                  className='px-6 py-2 rounded-full bg-primary hover:bg-[#4e5ef0] disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer'
+                >
+                  {isUpdatingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>

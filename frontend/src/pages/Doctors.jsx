@@ -1,7 +1,8 @@
-import React, { useContext, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import React, { useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { specialityData } from '../assets/assets'
+import DoctorCard, { HeartIcon } from '../components/DoctorCard'
 
 const parseExperienceYears = (experience = '') => {
   const match = String(experience).match(/\d+/)
@@ -9,15 +10,22 @@ const parseExperienceYears = (experience = '') => {
 }
 
 const Doctors = () => {
-
   const { speciality } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [showFilter, setShowFilter] = useState(false)
   const [onlyAvailable, setOnlyAvailable] = useState(false)
+  const [onlySaved, setOnlySaved] = useState(() => searchParams.get('saved') === '1')
   const [sortBy, setSortBy] = useState('default')
   const [searchQuery, setSearchQuery] = useState('')
   const navigate = useNavigate()
 
-  const { doctors, currencySymbol } = useContext(AppContext)
+  useEffect(() => {
+    if (searchParams.get('saved') === '1') {
+      setOnlySaved(true)
+    }
+  }, [searchParams])
+
+  const { doctors, currencySymbol, favoriteDoctors, toggleFavoriteDoctor } = useContext(AppContext)
 
   const specialityCounts = useMemo(() => {
     const counts = {}
@@ -32,22 +40,27 @@ const Doctors = () => {
     let list = doctors.filter((doc) => {
       const matchesSpeciality = !speciality || doc.speciality === speciality
       const matchesAvailability = !onlyAvailable || doc.available
+      const matchesSaved = !onlySaved || favoriteDoctors.includes(doc._id)
       const matchesQuery =
         !query ||
         doc.name?.toLowerCase().includes(query) ||
         doc.speciality?.toLowerCase().includes(query) ||
         doc.degree?.toLowerCase().includes(query)
-      return matchesSpeciality && matchesAvailability && matchesQuery
+      return matchesSpeciality && matchesAvailability && matchesSaved && matchesQuery
     })
 
-    if (sortBy === 'experience') {
+    if (sortBy === 'rating') {
+      list = [...list].sort((a, b) => Number(b.averageRating || 0) - Number(a.averageRating || 0))
+    } else if (sortBy === 'experience') {
       list = [...list].sort((a, b) => parseExperienceYears(b.experience) - parseExperienceYears(a.experience))
     } else if (sortBy === 'fees-low') {
       list = [...list].sort((a, b) => Number(a.fees) - Number(b.fees))
+    } else if (sortBy === 'fees-high') {
+      list = [...list].sort((a, b) => Number(b.fees) - Number(a.fees))
     }
 
     return list
-  }, [doctors, speciality, onlyAvailable, sortBy, searchQuery])
+  }, [doctors, speciality, onlyAvailable, onlySaved, favoriteDoctors, sortBy, searchQuery])
 
   const handleSelectSpeciality = (selected) => {
     if (!selected || speciality === selected) {
@@ -62,7 +75,7 @@ const Doctors = () => {
   return (
     <div className='space-y-5'>
       {/* -------- Top Summary & Controls Bar -------- */}
-      <div className='bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs'>
+      <div className='bg-white border border-indigo-100 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xs'>
         <div>
           <h1 className='text-xl sm:text-2xl font-semibold text-gray-900'>
             {speciality ? speciality : 'All Specialists'}
@@ -77,7 +90,7 @@ const Doctors = () => {
             type='text'
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder='Search name or degree...'
+            placeholder='Search name, speciality, degree...'
             aria-label='Search doctors'
             className='w-full sm:w-52 px-3.5 py-2 rounded-xl border border-indigo-100 bg-[#F8FAFF] text-xs font-medium text-gray-700 placeholder:text-gray-400 focus:bg-white focus:outline-none focus:border-primary'
           />
@@ -98,6 +111,26 @@ const Doctors = () => {
             {onlyAvailable ? '✓ Available Only' : 'Available Only'}
           </button>
 
+          <button
+            type='button'
+            onClick={() => {
+              const next = !onlySaved
+              setOnlySaved(next)
+              if (!next && searchParams.get('saved')) {
+                setSearchParams({})
+              }
+            }}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 ${onlySaved ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-[#F8FAFF] border-indigo-100 text-gray-600 hover:bg-[#EEF2FF]'}`}
+          >
+            <HeartIcon filled={onlySaved} />
+            <span>Saved</span>
+            {favoriteDoctors.length > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none ${onlySaved ? 'bg-rose-100 text-rose-700' : 'bg-white text-gray-500'}`}>
+                {favoriteDoctors.length}
+              </span>
+            )}
+          </button>
+
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
@@ -105,8 +138,10 @@ const Doctors = () => {
             className='px-3.5 py-2 rounded-xl border border-indigo-100 bg-[#F8FAFF] text-xs font-medium text-gray-700 focus:outline-none focus:border-primary cursor-pointer'
           >
             <option value="default">Sort: Default</option>
+            <option value="rating">Highest Rated</option>
             <option value="experience">Most Experienced</option>
-            <option value="fees-low">Lowest Fee</option>
+            <option value="fees-low">Fee: Low to High</option>
+            <option value="fees-high">Fee: High to Low</option>
           </select>
         </div>
       </div>
@@ -155,51 +190,23 @@ const Doctors = () => {
         <div className='flex-1 w-full'>
           {filterDoc.length > 0 ? (
             <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
-              {filterDoc.map((item, index) => (
-                <div
-                  onClick={() => { navigate(`/appointment/${item._id}`); scrollTo(0, 0) }}
-                  className='group bg-white border border-indigo-100 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-primary/40 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col'
-                  key={item._id || index}
-                >
-                  <div className='relative bg-[#F2F3FF] overflow-hidden'>
-                    <img
-                      className='w-full aspect-square object-cover object-top group-hover:scale-103 transition-transform duration-300'
-                      src={item.image}
-                      alt={item.name}
-                    />
-                    <span
-                      className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/95 shadow-xs ${item.available ? 'text-emerald-600' : 'text-gray-500'}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${item.available ? 'bg-emerald-500' : 'bg-gray-400'}`} />
-                      {item.available ? 'Available' : 'Not Available'}
-                    </span>
-                  </div>
-
-                  <div className='p-3.5 flex-1 flex flex-col justify-between gap-2.5'>
-                    <div>
-                      <p className='text-gray-900 text-sm sm:text-base font-semibold group-hover:text-primary transition-colors truncate'>
-                        {item.name}
-                      </p>
-                      <p className='text-gray-500 text-xs mt-0.5 truncate'>{item.speciality}</p>
-                    </div>
-
-                    <div className='flex items-center justify-between pt-2 border-t border-indigo-50 text-xs'>
-                      <span className='text-gray-500'>{item.experience}</span>
-                      <span className='font-semibold text-primary'>
-                        {currencySymbol}{item.fees} · Book →
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              {filterDoc.map((item) => (
+                <DoctorCard
+                  key={item._id}
+                  doctor={item}
+                  currencySymbol={currencySymbol}
+                  isFavorite={favoriteDoctors.includes(item._id)}
+                  onToggleFavorite={toggleFavoriteDoctor}
+                />
               ))}
             </div>
           ) : (
             <div className='bg-white border border-indigo-100 rounded-2xl p-10 text-center space-y-3 shadow-xs'>
               <p className='text-base font-semibold text-gray-800'>No matching doctors found</p>
-              <p className='text-sm text-gray-500'>Try clearing your availability or speciality filter to see all doctors.</p>
+              <p className='text-sm text-gray-500'>Try clearing your saved, availability, or speciality filter to see all doctors.</p>
               <button
                 type='button'
-                onClick={() => { setOnlyAvailable(false); setSortBy('default'); setSearchQuery(''); navigate('/doctors') }}
+                onClick={() => { setOnlyAvailable(false); setOnlySaved(false); setSortBy('default'); setSearchQuery(''); navigate('/doctors') }}
                 className='px-6 py-2.5 rounded-full bg-primary text-white text-xs font-medium cursor-pointer hover:opacity-95'
               >
                 Reset Filters

@@ -22,6 +22,7 @@ const Dashboard = () => {
   const { slotDateFormat, currency } = useContext(AppContext)
 
   const [chartMode, setChartMode] = useState('speciality')
+  const [dateRange, setDateRange] = useState('all')
   const [activeSlice, setActiveSlice] = useState(0)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
@@ -43,29 +44,51 @@ const Dashboard = () => {
     }
   }, [aToken])
 
-  const analytics = useMemo(() => {
-    const totalCount = appointments.length
-    const completedCount = appointments.filter((item) => item.isCompleted).length
-    const cancelledCount = appointments.filter((item) => item.cancelled && !item.isCompleted).length
-    const upcomingCount = appointments.filter((item) => !item.cancelled && !item.isCompleted).length
-    const onlinePaidCount = appointments.filter((item) => item.payment && !item.cancelled).length
+  const rangedAppointments = useMemo(() => {
+    if (dateRange === 'all') return appointments
+    const now = new Date()
+    let cutoff = 0
+    if (dateRange === 'today') {
+      const start = new Date(now)
+      start.setHours(0, 0, 0, 0)
+      cutoff = start.getTime()
+    } else if (dateRange === '7d') {
+      cutoff = now.getTime() - 7 * 24 * 60 * 60 * 1000
+    } else if (dateRange === '30d') {
+      cutoff = now.getTime() - 30 * 24 * 60 * 60 * 1000
+    }
+    return appointments.filter((item) => Number(item.date || 0) >= cutoff)
+  }, [appointments, dateRange])
 
-    const paidOnlineRevenue = appointments.reduce(
+  const analytics = useMemo(() => {
+    const source = rangedAppointments
+    const totalCount = source.length
+    const completedCount = source.filter((item) => item.isCompleted).length
+    const cancelledCount = source.filter((item) => item.cancelled && !item.isCompleted).length
+    const upcomingCount = source.filter((item) => !item.cancelled && !item.isCompleted).length
+    const onlinePaidCount = source.filter((item) => item.payment && !item.cancelled).length
+    const refundDueCount = appointments.filter((item) => item.cancelled && item.payment && !item.refunded).length
+    const totalRevenue = source.reduce(
+      (sum, item) => sum + (!item.cancelled && (item.isCompleted || item.payment) ? Number(item.amount || 0) : 0),
+      0
+    )
+
+    const paidOnlineRevenue = source.reduce(
       (sum, item) => sum + (!item.cancelled && item.payment ? Number(item.amount || 0) : 0),
       0
     )
-    const cashCompletedRevenue = appointments.reduce(
+    const cashCompletedRevenue = source.reduce(
       (sum, item) => sum + (item.isCompleted && !item.payment ? Number(item.amount || 0) : 0),
       0
     )
-    const pendingRevenue = appointments.reduce(
+    const pendingRevenue = source.reduce(
       (sum, item) => sum + (!item.cancelled && !item.isCompleted && !item.payment ? Number(item.amount || 0) : 0),
       0
     )
 
     const bySpecialityMap = {}
-    for (const item of appointments) {
-      if (!(item.isCompleted || item.payment)) continue
+    for (const item of source) {
+      if (item.cancelled || !(item.isCompleted || item.payment)) continue
       const spec = item.docData?.speciality || 'General'
       if (!bySpecialityMap[spec]) {
         bySpecialityMap[spec] = { label: spec, amount: 0, count: 0 }
@@ -92,8 +115,8 @@ const Dashboard = () => {
 
     const paymentSlices = [
       { label: 'Paid Online (Stripe)', amount: paidOnlineRevenue, count: onlinePaidCount, color: '#5f6fff' },
-      { label: 'Completed (Cash)', amount: cashCompletedRevenue, count: appointments.filter((i) => i.isCompleted && !i.payment).length, color: '#10b981' },
-      { label: 'Pending Unpaid', amount: pendingRevenue, count: appointments.filter((i) => !i.cancelled && !i.isCompleted && !i.payment).length, color: '#f59e0b' },
+      { label: 'Completed (Cash)', amount: cashCompletedRevenue, count: source.filter((i) => i.isCompleted && !i.payment).length, color: '#10b981' },
+      { label: 'Pending Unpaid', amount: pendingRevenue, count: source.filter((i) => !i.cancelled && !i.isCompleted && !i.payment).length, color: '#f59e0b' },
     ].filter((s) => s.amount > 0)
 
     const availableDoctors = doctors.filter((d) => d.available).length
@@ -106,13 +129,15 @@ const Dashboard = () => {
       cancelledCount,
       upcomingCount,
       onlinePaidCount,
+      refundDueCount,
+      totalRevenue,
       specialitySlices,
       paymentSlices,
       availableDoctors,
       completionRate,
       topDepartment,
     }
-  }, [appointments, doctors])
+  }, [rangedAppointments, appointments, doctors])
 
   const activeSlices = chartMode === 'speciality' ? analytics.specialitySlices : analytics.paymentSlices
   const chartTotal = activeSlices.reduce((sum, s) => sum + s.amount, 0)
@@ -136,21 +161,26 @@ const Dashboard = () => {
     )
   }
 
-  const latestBookings = appointments.length > 0
-    ? [...appointments].reverse().slice(0, 6)
-    : [...(dashData.latestAppointments || [])]
+  const latestBookings = rangedAppointments.length > 0
+    ? [...rangedAppointments].reverse().slice(0, 6)
+    : dateRange === 'all'
+      ? [...(dashData.latestAppointments || [])]
+      : []
+
+  const displayedRevenue = dateRange === 'all' ? Number(dashData.earnings ?? analytics.totalRevenue) : analytics.totalRevenue
+  const displayedBookingsCount = dateRange === 'all' ? dashData.appointments : analytics.totalCount
 
   const kpis = [
     {
       label: 'Total Revenue',
-      value: `${currency}${Number(dashData.earnings ?? 0).toLocaleString()}`,
+      value: `${currency}${displayedRevenue.toLocaleString()}`,
       badge: `${analytics.onlinePaidCount} paid online`,
       badgeCls: 'bg-emerald-50 text-emerald-700',
       icon: assets.earning_icon,
     },
     {
       label: 'Appointments',
-      value: dashData.appointments,
+      value: displayedBookingsCount,
       badge: `${analytics.upcomingCount} upcoming`,
       badgeCls: 'bg-[#EEF2FF] text-primary',
       icon: assets.appointments_icon,
@@ -171,6 +201,13 @@ const Dashboard = () => {
     },
   ]
 
+  const rangeOptions = [
+    { id: 'all', label: 'All Time' },
+    { id: '30d', label: '30 Days' },
+    { id: '7d', label: '7 Days' },
+    { id: 'today', label: 'Today' },
+  ]
+
   const statusBars = [
     { label: 'Completed', count: analytics.completedCount, color: '#10b981' },
     { label: 'Upcoming', count: analytics.upcomingCount, color: '#5f6fff' },
@@ -184,7 +221,7 @@ const Dashboard = () => {
   return (
     <div className='w-full space-y-6'>
       {/* -------- Header Row -------- */}
-      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+      <div className='flex flex-col xl:flex-row xl:items-center justify-between gap-3'>
         <div>
           <h1 className='text-xl sm:text-2xl font-semibold text-gray-900'>Admin Overview</h1>
           <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
@@ -193,6 +230,33 @@ const Dashboard = () => {
         </div>
 
         <div className='flex flex-wrap items-center gap-2.5'>
+          {analytics.refundDueCount > 0 && (
+            <button
+              type='button'
+              onClick={() => navigate('/all-appointments')}
+              className='px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-800 transition-colors cursor-pointer'
+            >
+              {analytics.refundDueCount} Refund{analytics.refundDueCount === 1 ? '' : 's'} Pending →
+            </button>
+          )}
+
+          <div className='flex bg-white p-1 rounded-xl border border-indigo-100 shadow-xs'>
+            {rangeOptions.map((opt) => (
+              <button
+                key={opt.id}
+                type='button'
+                onClick={() => setDateRange(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  dateRange === opt.id
+                    ? 'bg-primary text-white shadow-xs'
+                    : 'text-gray-600 hover:text-primary'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type='button'
             disabled={isRefreshing}
@@ -468,7 +532,8 @@ const Dashboard = () => {
                       )}
                     </p>
                     <p className='text-xs text-gray-500 truncate'>
-                      {item.docData?.speciality || 'Consultation'}
+                      {item.docData?.speciality || 'Consultation'} · {item.visitType === 'Video Consultation' ? 'Video' : 'Clinic'}
+                      {item.prescription ? ' · Rx Added' : ''}
                     </p>
                   </div>
                 </div>

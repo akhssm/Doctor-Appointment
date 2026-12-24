@@ -14,6 +14,9 @@ const doctorSchema = new mongoose.Schema({
     address: { type: Object, required: true },
     date: {type: Number, default: Date.now },
     slots_booked: {type: Object, default: {}},
+    reviews: { type: Array, default: [] },
+    averageRating: { type: Number, default: 0 },
+    reviewCount: { type: Number, default: 0 },
 }, { minimize: false });
 
 const doctorModel = mongoose.models.doctor || mongoose.model("Doctor", doctorSchema);

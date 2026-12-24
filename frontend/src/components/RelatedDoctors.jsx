@@ -1,9 +1,10 @@
 import React, { useContext, useMemo } from 'react'
 import { AppContext } from '../context/AppContext'
 import { useNavigate } from 'react-router-dom'
+import DoctorCard from './DoctorCard'
 
 const RelatedDoctors = ({ docId, speciality }) => {
-  const { doctors, currencySymbol } = useContext(AppContext)
+  const { doctors, currencySymbol, favoriteDoctors, toggleFavoriteDoctor } = useContext(AppContext)
   const navigate = useNavigate()
 
   const relDoc = useMemo(() => {
@@ -33,42 +34,14 @@ const RelatedDoctors = ({ docId, speciality }) => {
       </div>
 
       <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
-        {relDoc.map((item, index) => (
-          <div
-            onClick={() => { navigate(`/appointment/${item._id}`); scrollTo(0, 0) }}
-            className='group bg-white border border-indigo-100 rounded-2xl overflow-hidden shadow-xs hover:shadow-md hover:border-primary/40 hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col'
-            key={item._id || index}
-          >
-            <div className='relative bg-[#F2F3FF] overflow-hidden'>
-              <img
-                className='w-full aspect-square object-cover object-top group-hover:scale-103 transition-transform duration-300'
-                src={item.image}
-                alt={item.name}
-              />
-              <span
-                className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-white/95 shadow-xs ${item.available ? 'text-emerald-600' : 'text-gray-500'}`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${item.available ? 'bg-emerald-500' : 'bg-gray-400'}`} />
-                {item.available ? 'Available' : 'Not Available'}
-              </span>
-            </div>
-
-            <div className='p-3.5 flex-1 flex flex-col justify-between gap-2.5'>
-              <div>
-                <p className='text-gray-900 text-sm sm:text-base font-semibold group-hover:text-primary transition-colors truncate'>
-                  {item.name}
-                </p>
-                <p className='text-gray-500 text-xs mt-0.5 truncate'>{item.speciality}</p>
-              </div>
-
-              <div className='flex items-center justify-between pt-2 border-t border-indigo-50 text-xs'>
-                <span className='text-gray-500'>{item.experience}</span>
-                <span className='font-semibold text-primary'>
-                  {currencySymbol}{item.fees} · Book →
-                </span>
-              </div>
-            </div>
-          </div>
+        {relDoc.map((item) => (
+          <DoctorCard
+            key={item._id}
+            doctor={item}
+            currencySymbol={currencySymbol}
+            isFavorite={favoriteDoctors.includes(item._id)}
+            onToggleFavorite={toggleFavoriteDoctor}
+          />
         ))}
       </div>
     </div>
