@@ -8,6 +8,7 @@ const AdminContextProvider = ({ children }) => {
 
     const [aToken, setAToken] = useState(localStorage.getItem('aToken') ? localStorage.getItem('aToken') : '')
     const [doctors, setDoctors] = useState([])
+    const [patients, setPatients] = useState([])
     const [appointments, setAppointments] = useState([])
     const [dashData, setDashData] = useState(false)
 
@@ -118,13 +119,88 @@ const AdminContextProvider = ({ children }) => {
         }
     }
  
+    const updateDoctor = async (formData) => {
+        try {
+            const { data } = await axios.post(
+                backendUrl + '/api/admin/update-doctor',
+                formData,
+                { headers: { aToken } }
+            )
+            if (data.success) {
+                toast.success(data.message)
+                await Promise.all([getAllDoctors(), getAllAppointments(), getDashData()])
+                return true
+            } else {
+                toast.error(data.message)
+                return false
+            }
+        } catch (error) {
+            toast.error(error.message)
+            return false
+        }
+    }
+
+    const deleteDoctor = async (docId) => {
+        try {
+            const { data } = await axios.post(
+                backendUrl + '/api/admin/delete-doctor',
+                { docId },
+                { headers: { aToken } }
+            )
+            if (data.success) {
+                toast.success(data.message)
+                await Promise.all([getAllDoctors(), getDashData()])
+                return true
+            } else {
+                toast.error(data.message)
+                return false
+            }
+        } catch (error) {
+            toast.error(error.message)
+            return false
+        }
+    }
+
+    const getAllPatients = async () => {
+        try {
+            const { data } = await axios.get(backendUrl + '/api/admin/patients', { headers: { aToken } })
+            if (data.success) {
+                setPatients(data.patients)
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
+    const markAppointmentRefunded = async (appointmentId) => {
+        try {
+            const { data } = await axios.post(
+                backendUrl + '/api/admin/refund-appointment',
+                { appointmentId },
+                { headers: { aToken } }
+            )
+            if (data.success) {
+                toast.success(data.message)
+                await Promise.all([getAllAppointments(), getDashData()])
+            } else {
+                toast.error(data.message)
+            }
+        } catch (error) {
+            toast.error(error.message)
+        }
+    }
+
     const value = {
         aToken, setAToken, 
         backendUrl, doctors,
         getAllDoctors, changeAvailability,
+        updateDoctor, deleteDoctor,
+        patients, getAllPatients,
         appointments, setAppointments,
         getAllAppointments,
-        cancelAppointment,
+        cancelAppointment, markAppointmentRefunded,
         dashData, getDashData
     }
 

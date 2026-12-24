@@ -1,9 +1,12 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react'
 import { AdminContext } from '../../context/AdminContext'
 import { AppContext } from '../../context/AppContext'
+import { toast } from 'react-toastify'
+import { EXPERIENCE_OPTIONS, SPECIALITIES } from '../../utils/adminConstants'
 
 const DoctorsList = () => {
-  const { doctors, aToken, getAllDoctors, changeAvailability } = useContext(AdminContext)
+  const { doctors, aToken, getAllDoctors, changeAvailability, updateDoctor, deleteDoctor } =
+    useContext(AdminContext)
   const { currency } = useContext(AppContext)
 
   const [availabilityFilter, setAvailabilityFilter] = useState('All')
@@ -11,6 +14,16 @@ const DoctorsList = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [togglingId, setTogglingId] = useState(null)
+
+  // Edit modal state
+  const [editTarget, setEditTarget] = useState(null)
+  const [editForm, setEditForm] = useState(null)
+  const [editImage, setEditImage] = useState(null)
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
+
+  // Delete confirmation modal state
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   useEffect(() => {
     if (aToken) {
@@ -61,7 +74,83 @@ const DoctorsList = () => {
     }
   }
 
+  const openEditModal = (doc) => {
+    setEditTarget(doc)
+    setEditImage(null)
+    setEditForm({
+      name: doc.name || '',
+      speciality: doc.speciality || SPECIALITIES[0],
+      degree: doc.degree || '',
+      experience: doc.experience || EXPERIENCE_OPTIONS[0],
+      fees: doc.fees ?? '',
+      line1: doc.address?.line1 || '',
+      line2: doc.address?.line2 || '',
+      about: doc.about || '',
+      available: Boolean(doc.available),
+      newPassword: '',
+    })
+  }
+
+  const handleSaveEdit = async (e) => {
+    e.preventDefault()
+    if (!editTarget || !editForm || isSavingEdit) return
+
+    if (!editForm.name.trim() || !editForm.degree.trim() || !editForm.about.trim()) {
+      return toast.error('Please fill in name, degree, and bio.')
+    }
+
+    if (Number(editForm.fees) <= 0 || Number.isNaN(Number(editForm.fees))) {
+      return toast.error('Consultation fee must be greater than 0.')
+    }
+
+    if (editForm.newPassword.trim() && editForm.newPassword.trim().length < 8) {
+      return toast.error('Reset password must be at least 8 characters.')
+    }
+
+    setIsSavingEdit(true)
+    try {
+      const formData = new FormData()
+      formData.append('docId', editTarget._id)
+      formData.append('name', editForm.name.trim())
+      formData.append('speciality', editForm.speciality)
+      formData.append('degree', editForm.degree.trim())
+      formData.append('experience', editForm.experience)
+      formData.append('fees', Number(editForm.fees))
+      formData.append('address', JSON.stringify({ line1: editForm.line1.trim(), line2: editForm.line2.trim() }))
+      formData.append('about', editForm.about.trim())
+      formData.append('available', String(Boolean(editForm.available)))
+      if (editForm.newPassword.trim()) {
+        formData.append('newPassword', editForm.newPassword.trim())
+      }
+      if (editImage) {
+        formData.append('image', editImage)
+      }
+
+      const ok = await updateDoctor(formData)
+      if (ok) {
+        setEditTarget(null)
+      }
+    } finally {
+      setIsSavingEdit(false)
+    }
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || isDeleting) return
+    setIsDeleting(true)
+    try {
+      const ok = await deleteDoctor(deleteTarget._id)
+      if (ok) {
+        setDeleteTarget(null)
+      }
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const availTabs = ['All', 'Available', 'Unavailable']
+  const inputClass =
+    'w-full rounded-xl border border-indigo-200 bg-[#F8FAFF] px-3.5 py-2 text-xs sm:text-sm text-gray-800 focus:bg-white focus:outline-none focus:border-primary'
 
   return (
     <div className='w-full space-y-5'>
@@ -132,6 +221,7 @@ const DoctorsList = () => {
         <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
           {filteredDoctors.map((item) => {
             const isToggling = togglingId === item._id
+            const hasReviews = Number(item.reviewCount) > 0
             return (
               <div
                 key={item._id}
@@ -143,6 +233,11 @@ const DoctorsList = () => {
                     src={item.image}
                     alt={item.name}
                   />
+                  {hasReviews && (
+                    <span className='absolute top-2.5 left-2.5 px-2 py-0.5 rounded-full bg-amber-50/95 border border-amber-200 text-amber-700 text-xs font-semibold shadow-xs'>
+                      ★ {Number(item.averageRating).toFixed(1)}
+                    </span>
+                  )}
                   <span className='absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-white/95 text-primary text-xs font-bold shadow-xs'>
                     {currency}{item.fees}
                   </span>
@@ -157,7 +252,7 @@ const DoctorsList = () => {
                     </p>
                   </div>
 
-                  <div className='pt-2.5 border-t border-indigo-50 flex items-center justify-between'>
+                  <div className='pt-2.5 border-t border-indigo-50 space-y-2.5'>
                     <button
                       type='button'
                       role='switch'
@@ -177,6 +272,23 @@ const DoctorsList = () => {
                         {isToggling ? 'Updating...' : item.available ? 'Available' : 'Unavailable'}
                       </span>
                     </button>
+
+                    <div className='grid grid-cols-2 gap-2'>
+                      <button
+                        type='button'
+                        onClick={() => openEditModal(item)}
+                        className='py-1.5 px-2 rounded-lg bg-[#F2F3FF] hover:bg-primary text-primary hover:text-white text-xs font-semibold transition-colors cursor-pointer'
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type='button'
+                        onClick={() => setDeleteTarget(item)}
+                        className='py-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-colors cursor-pointer'
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -193,6 +305,199 @@ const DoctorsList = () => {
           >
             Reset Filters
           </button>
+        </div>
+      )}
+
+      {/* -------- Edit Doctor Modal -------- */}
+      {editTarget && editForm && (
+        <div className='fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4'>
+          <form
+            onSubmit={handleSaveEdit}
+            className='bg-white border border-indigo-100 rounded-3xl max-w-2xl w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto'
+          >
+            <div className='flex items-start justify-between gap-4 border-b border-indigo-50 pb-3'>
+              <div>
+                <h2 className='text-lg font-semibold text-gray-900'>Edit Doctor Profile</h2>
+                <p className='text-xs text-gray-500 mt-0.5'>{editTarget.email}</p>
+              </div>
+              <button
+                type='button'
+                onClick={() => setEditTarget(null)}
+                className='text-gray-400 hover:text-gray-700 text-xl font-bold cursor-pointer'
+              >
+                ×
+              </button>
+            </div>
+
+            <div className='flex items-center gap-4'>
+              <label htmlFor='edit-doc-img' className='cursor-pointer group relative shrink-0'>
+                <img
+                  src={editImage ? URL.createObjectURL(editImage) : editTarget.image}
+                  alt={editTarget.name}
+                  className='w-18 h-18 rounded-2xl object-cover object-top bg-[#F2F3FF] border-2 border-indigo-100 group-hover:opacity-80'
+                />
+                <input
+                  id='edit-doc-img'
+                  type='file'
+                  accept='image/*'
+                  onChange={(e) => setEditImage(e.target.files?.[0] || null)}
+                  hidden
+                />
+              </label>
+              <div className='text-xs text-gray-500'>
+                <p className='font-semibold text-gray-800'>Profile Portrait</p>
+                <p>Click the photo to replace it (optional).</p>
+              </div>
+            </div>
+
+            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Full Name</label>
+                <input
+                  type='text'
+                  value={editForm.name}
+                  onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Speciality</label>
+                <select
+                  value={editForm.speciality}
+                  onChange={(e) => setEditForm((p) => ({ ...p, speciality: e.target.value }))}
+                  className={inputClass}
+                >
+                  {SPECIALITIES.map((spec) => (
+                    <option key={spec} value={spec}>{spec}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Qualification / Degree</label>
+                <input
+                  type='text'
+                  value={editForm.degree}
+                  onChange={(e) => setEditForm((p) => ({ ...p, degree: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Experience</label>
+                <select
+                  value={editForm.experience}
+                  onChange={(e) => setEditForm((p) => ({ ...p, experience: e.target.value }))}
+                  className={inputClass}
+                >
+                  {EXPERIENCE_OPTIONS.map((exp) => (
+                    <option key={exp} value={exp}>{exp}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Consultation Fee ({currency})</label>
+                <input
+                  type='number'
+                  min='1'
+                  value={editForm.fees}
+                  onChange={(e) => setEditForm((p) => ({ ...p, fees: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>
+                  Reset Password <span className='font-normal text-gray-400'>(Optional, min 8 chars)</span>
+                </label>
+                <input
+                  type='password'
+                  value={editForm.newPassword}
+                  onChange={(e) => setEditForm((p) => ({ ...p, newPassword: e.target.value }))}
+                  placeholder='Leave blank to keep existing password'
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Clinic Address Line 1</label>
+                <input
+                  type='text'
+                  value={editForm.line1}
+                  onChange={(e) => setEditForm((p) => ({ ...p, line1: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <label className='block text-xs font-medium text-gray-600 mb-1'>Clinic Address Line 2</label>
+                <input
+                  type='text'
+                  value={editForm.line2}
+                  onChange={(e) => setEditForm((p) => ({ ...p, line2: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className='block text-xs font-medium text-gray-600 mb-1'>Clinical Bio</label>
+              <textarea
+                rows={3}
+                value={editForm.about}
+                onChange={(e) => setEditForm((p) => ({ ...p, about: e.target.value }))}
+                className={inputClass}
+              />
+            </div>
+
+            <div className='flex items-center justify-end gap-2.5 pt-2 border-t border-indigo-50'>
+              <button
+                type='button'
+                onClick={() => setEditTarget(null)}
+                className='px-5 py-2 rounded-full border border-indigo-200 text-xs font-semibold text-gray-600 cursor-pointer hover:bg-gray-50'
+              >
+                Cancel
+              </button>
+              <button
+                type='submit'
+                disabled={isSavingEdit}
+                className='px-6 py-2 rounded-full bg-primary hover:bg-[#4e5ef0] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer'
+              >
+                {isSavingEdit ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* -------- Delete Doctor Confirmation Modal -------- */}
+      {deleteTarget && (
+        <div className='fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4'>
+          <div className='bg-white border border-indigo-100 rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4'>
+            <h2 className='text-lg font-semibold text-gray-900'>Remove Doctor?</h2>
+            <p className='text-xs sm:text-sm text-gray-600 leading-relaxed'>
+              Are you sure you want to remove <strong>{deleteTarget.name}</strong> ({deleteTarget.speciality}) from the directory? This requires zero active upcoming appointments.
+            </p>
+            <div className='flex items-center justify-end gap-2.5 pt-2'>
+              <button
+                type='button'
+                onClick={() => setDeleteTarget(null)}
+                className='px-5 py-2 rounded-full border border-indigo-200 text-xs font-semibold text-gray-600 cursor-pointer hover:bg-gray-50'
+              >
+                Cancel
+              </button>
+              <button
+                type='button'
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className='px-6 py-2 rounded-full bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer'
+              >
+                {isDeleting ? 'Removing...' : 'Yes, Remove'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -2,17 +2,25 @@ import React, { useContext, useEffect, useMemo, useState } from 'react'
 import { AdminContext } from '../../context/AdminContext'
 import { AppContext } from '../../context/AppContext'
 import { toast } from 'react-toastify'
-
-const escapeCsv = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`
+import { downloadCsvFile } from '../../utils/adminConstants'
 
 const AllAppointments = () => {
-  const { aToken, appointments, getAllAppointments, cancelAppointment, doctors, getAllDoctors } = useContext(AdminContext)
+  const {
+    aToken,
+    appointments,
+    getAllAppointments,
+    cancelAppointment,
+    markAppointmentRefunded,
+    doctors,
+    getAllDoctors,
+  } = useContext(AdminContext)
   const { calculateAge, slotDateFormat, currency } = useContext(AppContext)
 
   const [statusFilter, setStatusFilter] = useState('All')
   const [paymentFilter, setPaymentFilter] = useState('All')
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [busyId, setBusyId] = useState(null)
 
   useEffect(() => {
     if (aToken) {
@@ -34,6 +42,7 @@ const AllAppointments = () => {
     Upcoming: orderedAppointments.filter((i) => !i.cancelled && !i.isCompleted).length,
     Completed: orderedAppointments.filter((i) => i.isCompleted).length,
     Cancelled: orderedAppointments.filter((i) => i.cancelled && !i.isCompleted).length,
+    'Refund Due': orderedAppointments.filter((i) => i.cancelled && i.payment && !i.refunded).length,
   }), [orderedAppointments])
 
   const filteredAppointments = useMemo(() => {
@@ -43,7 +52,8 @@ const AllAppointments = () => {
         statusFilter === 'All' ||
         (statusFilter === 'Upcoming' && !item.cancelled && !item.isCompleted) ||
         (statusFilter === 'Completed' && item.isCompleted) ||
-        (statusFilter === 'Cancelled' && item.cancelled && !item.isCompleted)
+        (statusFilter === 'Cancelled' && item.cancelled && !item.isCompleted) ||
+        (statusFilter === 'Refund Due' && item.cancelled && item.payment && !item.refunded)
 
       const matchesPayment =
         paymentFilter === 'All' ||
@@ -65,18 +75,40 @@ const AllAppointments = () => {
     [filteredAppointments]
   )
 
+  const handleCancel = async (id) => {
+    if (busyId) return
+    setBusyId(id)
+    try {
+      await cancelAppointment(id)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleRefund = async (id) => {
+    if (busyId) return
+    setBusyId(id)
+    try {
+      await markAppointmentRefunded(id)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   const handleExportCsv = () => {
     if (!filteredAppointments.length) {
       return toast.info('No appointments to export.')
     }
 
-    const headers = ['#', 'Patient', 'Age', 'Date', 'Time', 'Doctor', 'Speciality', 'Payment', 'Fee', 'Status']
-    const csvRows = filteredAppointments.map((item, idx) => {
+    const headers = ['#', 'Patient', 'Age', 'Visit Type', 'Date', 'Time', 'Doctor', 'Speciality', 'Payment', 'Fee', 'Status', 'Refund Status']
+    const rows = filteredAppointments.map((item, idx) => {
       const status = item.cancelled ? 'Cancelled' : item.isCompleted ? 'Completed' : 'Upcoming'
+      const refundStatus = item.cancelled && item.payment ? (item.refunded ? 'Refunded' : 'Refund Due') : '-'
       return [
         idx + 1,
         item.userData?.name || '',
         calculateAge(item.userData?.dob),
+        item.visitType || 'In-Clinic',
         slotDateFormat(item.slotDate),
         item.slotTime || '',
         item.docData?.name || '',
@@ -84,22 +116,14 @@ const AllAppointments = () => {
         item.payment ? 'Paid' : 'Unpaid',
         `${currency}${item.amount ?? 0}`,
         status,
-      ].map(escapeCsv).join(',')
+        refundStatus,
+      ]
     })
 
-    const csvContent = [headers.map(escapeCsv).join(','), ...csvRows].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `medicura-appointments-${statusFilter.toLowerCase()}.csv`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    downloadCsvFile(`appointments-${statusFilter.toLowerCase().replace(/\s+/g, '-')}.csv`, headers, rows)
   }
 
-  const tabs = ['All', 'Upcoming', 'Completed', 'Cancelled']
+  const tabs = ['All', 'Upcoming', 'Completed', 'Cancelled', 'Refund Due']
 
   return (
     <div className='w-full space-y-5'>
@@ -169,7 +193,7 @@ const AllAppointments = () => {
 
       {/* -------- Evenly Aligned Appointments Table -------- */}
       <div className='bg-white border border-indigo-100 rounded-2xl shadow-xs overflow-hidden'>
-        <div className='hidden lg:grid grid-cols-[0.4fr_1.8fr_0.6fr_1.6fr_2fr_1fr_0.7fr_1.1fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
+        <div className='hidden lg:grid grid-cols-[0.4fr_1.8fr_0.5fr_1.6fr_2fr_1fr_0.7fr_1.4fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
           <p>#</p>
           <p>Patient</p>
           <p>Age</p>
@@ -186,90 +210,114 @@ const AllAppointments = () => {
           </div>
         ) : filteredAppointments.length > 0 ? (
           <div className='divide-y divide-indigo-50'>
-            {filteredAppointments.map((item, index) => (
-              <div
-                key={item._id || index}
-                className='grid grid-cols-1 lg:grid-cols-[0.4fr_1.8fr_0.6fr_1.6fr_2fr_1fr_0.7fr_1.1fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
-              >
-                <p className='hidden lg:block text-xs font-medium text-gray-400'>{index + 1}</p>
+            {filteredAppointments.map((item, index) => {
+              const isBusy = busyId === item._id
+              return (
+                <div
+                  key={item._id || index}
+                  className='grid grid-cols-1 lg:grid-cols-[0.4fr_1.8fr_0.5fr_1.6fr_2fr_1fr_0.7fr_1.4fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
+                >
+                  <p className='hidden lg:block text-xs font-medium text-gray-400'>{index + 1}</p>
 
-                {/* Patient */}
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <img
-                    className='w-8 h-8 rounded-full object-cover bg-[#F2F3FF] border border-indigo-100 shrink-0'
-                    src={item.userData?.image}
-                    alt={item.userData?.name || 'Patient'}
-                  />
-                  <span className='font-semibold text-gray-900 truncate'>{item.userData?.name}</span>
-                </div>
+                  {/* Patient */}
+                  <div className='flex items-center gap-2.5 min-w-0'>
+                    <img
+                      className='w-8 h-8 rounded-full object-cover bg-[#F2F3FF] border border-indigo-100 shrink-0'
+                      src={item.userData?.image}
+                      alt={item.userData?.name || 'Patient'}
+                    />
+                    <div className='min-w-0'>
+                      <span className='font-semibold text-gray-900 truncate block'>{item.userData?.name}</span>
+                      <span className='text-[11px] text-gray-400'>
+                        {item.visitType === 'Video Consultation' ? 'Video' : 'Clinic'}
+                        {item.prescription ? ' · Rx' : ''}
+                      </span>
+                    </div>
+                  </div>
 
-                {/* Age */}
-                <p className='text-xs text-gray-600'>
-                  <span className='lg:hidden font-semibold text-gray-400 mr-1'>Age:</span>
-                  {calculateAge(item.userData?.dob)}
-                </p>
+                  {/* Age */}
+                  <p className='text-xs text-gray-600'>
+                    <span className='lg:hidden font-semibold text-gray-400 mr-1'>Age:</span>
+                    {calculateAge(item.userData?.dob)}
+                  </p>
 
-                {/* Date & Time */}
-                <p className='text-xs text-gray-700'>
-                  <span className='font-medium text-gray-900'>{slotDateFormat(item.slotDate)}</span>
-                  <span className='text-gray-400'> · </span>
-                  <span>{item.slotTime}</span>
-                </p>
+                  {/* Date & Time */}
+                  <p className='text-xs text-gray-700'>
+                    <span className='font-medium text-gray-900'>{slotDateFormat(item.slotDate)}</span>
+                    <span className='text-gray-400'> · </span>
+                    <span>{item.slotTime}</span>
+                  </p>
 
-                {/* Doctor */}
-                <div className='flex items-center gap-2.5 min-w-0'>
-                  <img
-                    className='w-8 h-8 rounded-full object-cover object-top bg-[#F2F3FF] border border-indigo-100 shrink-0'
-                    src={doctorsById[item.docId]?.image || item.docData?.image}
-                    alt={item.docData?.name || 'Doctor'}
-                  />
-                  <div className='min-w-0'>
-                    <p className='text-xs sm:text-sm font-semibold text-gray-800 truncate'>{item.docData?.name}</p>
-                    <p className='text-xs text-gray-400 truncate'>{item.docData?.speciality}</p>
+                  {/* Doctor */}
+                  <div className='flex items-center gap-2.5 min-w-0'>
+                    <img
+                      className='w-8 h-8 rounded-full object-cover object-top bg-[#F2F3FF] border border-indigo-100 shrink-0'
+                      src={doctorsById[item.docId]?.image || item.docData?.image}
+                      alt={item.docData?.name || 'Doctor'}
+                    />
+                    <div className='min-w-0'>
+                      <p className='text-xs sm:text-sm font-semibold text-gray-800 truncate'>{item.docData?.name}</p>
+                      <p className='text-xs text-gray-400 truncate'>{item.docData?.speciality}</p>
+                    </div>
+                  </div>
+
+                  {/* Payment */}
+                  <div className='flex lg:justify-center'>
+                    <span
+                      className={`inline-flex items-center justify-center min-w-20 px-3 py-1 rounded-full text-xs font-semibold border ${
+                        item.refunded
+                          ? 'bg-slate-100 text-slate-600 border-slate-200'
+                          : item.payment
+                            ? 'bg-indigo-50 text-primary border-indigo-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}
+                    >
+                      {item.refunded ? 'Refunded' : item.payment ? 'Paid' : 'Unpaid'}
+                    </span>
+                  </div>
+
+                  {/* Fee */}
+                  <p className='lg:text-right text-sm font-bold text-gray-900 tabular-nums'>
+                    <span className='lg:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
+                    {currency}{item.amount}
+                  </p>
+
+                  {/* Status / Action / Refund */}
+                  <div className='flex flex-wrap lg:justify-end gap-1.5'>
+                    {item.cancelled ? (
+                      <>
+                        <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'>
+                          Cancelled
+                        </span>
+                        {item.payment && !item.refunded && (
+                          <button
+                            type='button'
+                            disabled={isBusy}
+                            onClick={() => handleRefund(item._id)}
+                            className='px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60'
+                          >
+                            {isBusy ? '...' : 'Mark Refunded'}
+                          </button>
+                        )}
+                      </>
+                    ) : item.isCompleted ? (
+                      <span className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'>
+                        Completed
+                      </span>
+                    ) : (
+                      <button
+                        type='button'
+                        disabled={isBusy}
+                        onClick={() => handleCancel(item._id)}
+                        className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60'
+                      >
+                        {isBusy ? '...' : 'Cancel'}
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                {/* Payment */}
-                <div className='flex lg:justify-center'>
-                  <span
-                    className={`inline-flex items-center justify-center min-w-20 px-3 py-1 rounded-full text-xs font-semibold border ${
-                      item.payment
-                        ? 'bg-indigo-50 text-primary border-indigo-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}
-                  >
-                    {item.payment ? 'Paid' : 'Unpaid'}
-                  </span>
-                </div>
-
-                {/* Fee */}
-                <p className='lg:text-right text-sm font-bold text-gray-900 tabular-nums'>
-                  <span className='lg:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
-                  {currency}{item.amount}
-                </p>
-
-                {/* Status / Action */}
-                <div className='flex lg:justify-end'>
-                  {item.cancelled ? (
-                    <span className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'>
-                      Cancelled
-                    </span>
-                  ) : item.isCompleted ? (
-                    <span className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'>
-                      Completed
-                    </span>
-                  ) : (
-                    <button
-                      type='button'
-                      onClick={() => cancelAppointment(item._id)}
-                      className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-colors cursor-pointer'
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <div className='px-6 py-12 text-center space-y-3'>
