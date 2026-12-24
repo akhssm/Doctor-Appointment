@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
 import RelatedDoctors from '../components/RelatedDoctors'
+import { HeartIcon } from '../components/DoctorCard'
 import { toast } from 'react-toastify'
 import axios from 'axios'
 import { DAYS_OF_WEEK, buildUpcomingDays, getSymptomsForSpeciality, groupSlotsByPeriod } from '../utils/slotUtils'
@@ -171,7 +172,8 @@ const Appointment = () => {
                   : 'bg-[#F8FAFF] border-indigo-100 text-gray-600 hover:border-rose-200 hover:text-rose-600'
               }`}
             >
-              <span>{isFavorite ? '♥ Saved' : '♡ Save Doctor'}</span>
+              <HeartIcon filled={isFavorite} />
+              <span>{isFavorite ? 'Saved' : 'Save Doctor'}</span>
             </button>
           </div>
 

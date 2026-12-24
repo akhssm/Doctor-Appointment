@@ -1,8 +1,8 @@
-import React, { useContext, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import React, { useContext, useEffect, useMemo, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { specialityData } from '../assets/assets'
-import DoctorCard from '../components/DoctorCard'
+import DoctorCard, { HeartIcon } from '../components/DoctorCard'
 
 const parseExperienceYears = (experience = '') => {
   const match = String(experience).match(/\d+/)
@@ -11,12 +11,19 @@ const parseExperienceYears = (experience = '') => {
 
 const Doctors = () => {
   const { speciality } = useParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [showFilter, setShowFilter] = useState(false)
   const [onlyAvailable, setOnlyAvailable] = useState(false)
-  const [onlySaved, setOnlySaved] = useState(false)
+  const [onlySaved, setOnlySaved] = useState(() => searchParams.get('saved') === '1')
   const [sortBy, setSortBy] = useState('default')
   const [searchQuery, setSearchQuery] = useState('')
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (searchParams.get('saved') === '1') {
+      setOnlySaved(true)
+    }
+  }, [searchParams])
 
   const { doctors, currencySymbol, favoriteDoctors, toggleFavoriteDoctor } = useContext(AppContext)
 
@@ -106,12 +113,19 @@ const Doctors = () => {
 
           <button
             type='button'
-            onClick={() => setOnlySaved((prev) => !prev)}
+            onClick={() => {
+              const next = !onlySaved
+              setOnlySaved(next)
+              if (!next && searchParams.get('saved')) {
+                setSearchParams({})
+              }
+            }}
             className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all cursor-pointer inline-flex items-center gap-1.5 ${onlySaved ? 'bg-rose-50 border-rose-200 text-rose-600' : 'bg-[#F8FAFF] border-indigo-100 text-gray-600 hover:bg-[#EEF2FF]'}`}
           >
-            <span>{onlySaved ? '♥ Saved' : '♡ Saved'}</span>
+            <HeartIcon filled={onlySaved} />
+            <span>Saved</span>
             {favoriteDoctors.length > 0 && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[11px] ${onlySaved ? 'bg-rose-100 text-rose-700' : 'bg-white text-gray-500'}`}>
+              <span className={`px-1.5 py-0.5 rounded-full text-[11px] leading-none ${onlySaved ? 'bg-rose-100 text-rose-700' : 'bg-white text-gray-500'}`}>
                 {favoriteDoctors.length}
               </span>
             )}

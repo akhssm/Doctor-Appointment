@@ -193,7 +193,7 @@ const AllAppointments = () => {
 
       {/* -------- Evenly Aligned Appointments Table -------- */}
       <div className='bg-white border border-indigo-100 rounded-2xl shadow-xs overflow-hidden'>
-        <div className='hidden lg:grid grid-cols-[0.4fr_1.8fr_0.5fr_1.6fr_2fr_1fr_0.7fr_1.4fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
+        <div className='hidden lg:grid grid-cols-[0.35fr_1.75fr_0.45fr_1.45fr_1.85fr_0.9fr_0.65fr_1.75fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
           <p>#</p>
           <p>Patient</p>
           <p>Age</p>
@@ -215,7 +215,7 @@ const AllAppointments = () => {
               return (
                 <div
                   key={item._id || index}
-                  className='grid grid-cols-1 lg:grid-cols-[0.4fr_1.8fr_0.5fr_1.6fr_2fr_1fr_0.7fr_1.4fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
+                  className='grid grid-cols-1 lg:grid-cols-[0.35fr_1.75fr_0.45fr_1.45fr_1.85fr_0.9fr_0.65fr_1.75fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
                 >
                   <p className='hidden lg:block text-xs font-medium text-gray-400'>{index + 1}</p>
 
@@ -283,10 +283,10 @@ const AllAppointments = () => {
                   </p>
 
                   {/* Status / Action / Refund */}
-                  <div className='flex flex-wrap lg:justify-end gap-1.5'>
+                  <div className='flex flex-wrap lg:flex-nowrap lg:justify-end items-center gap-1.5'>
                     {item.cancelled ? (
                       <>
-                        <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'>
+                        <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 whitespace-nowrap'>
                           Cancelled
                         </span>
                         {item.payment && !item.refunded && (
@@ -294,7 +294,7 @@ const AllAppointments = () => {
                             type='button'
                             disabled={isBusy}
                             onClick={() => handleRefund(item._id)}
-                            className='px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60'
+                            className='px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap'
                           >
                             {isBusy ? '...' : 'Mark Refunded'}
                           </button>

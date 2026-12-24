@@ -228,7 +228,7 @@ const DoctorAppointments = () => {
 
       {/* -------- Evenly Aligned Appointments Table -------- */}
       <div className='bg-white border border-indigo-100 rounded-2xl shadow-xs overflow-hidden'>
-        <div className='hidden lg:grid grid-cols-[0.4fr_2.2fr_0.5fr_1.6fr_0.8fr_0.7fr_1.9fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
+        <div className='hidden lg:grid grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
           <p>#</p>
           <p>Patient &amp; Visit Notes</p>
           <p>Age</p>
@@ -251,7 +251,7 @@ const DoctorAppointments = () => {
               return (
                 <div
                   key={item._id || index}
-                  className='grid grid-cols-1 lg:grid-cols-[0.4fr_2.2fr_0.5fr_1.6fr_0.8fr_0.7fr_1.9fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
+                  className='grid grid-cols-1 lg:grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
                 >
                   <p className='hidden lg:block text-xs font-medium text-gray-400'>{index + 1}</p>
 
@@ -318,21 +318,21 @@ const DoctorAppointments = () => {
                   </p>
 
                   {/* Status / Clinical Drawer / Action */}
-                  <div className='flex flex-wrap lg:justify-end gap-1.5'>
+                  <div className='flex flex-wrap lg:flex-nowrap lg:justify-end items-center gap-1.5'>
                     <button
                       type='button'
                       onClick={() => openConsultationDrawer(item)}
-                      className='px-2.5 py-1 rounded-full bg-[#F2F3FF] hover:bg-primary text-primary hover:text-white border border-indigo-100 text-xs font-semibold transition-colors cursor-pointer'
+                      className='px-2.5 py-1 rounded-full bg-[#F2F3FF] hover:bg-primary text-primary hover:text-white border border-indigo-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap'
                     >
                       {item.prescription ? 'View Rx' : 'Notes / Rx'}
                     </button>
 
                     {item.cancelled ? (
-                      <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'>
+                      <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200 whitespace-nowrap'>
                         Cancelled
                       </span>
                     ) : item.isCompleted ? (
-                      <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'>
+                      <span className='inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap'>
                         Completed
                       </span>
                     ) : (
@@ -341,7 +341,7 @@ const DoctorAppointments = () => {
                           type='button'
                           disabled={Boolean(busyAction)}
                           onClick={() => handleAction('cancel', item._id)}
-                          className='px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-600 disabled:opacity-60 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-colors cursor-pointer'
+                          className='px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-600 disabled:opacity-60 text-rose-600 hover:text-white border border-rose-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap'
                         >
                           {isCancelling ? '...' : 'Cancel'}
                         </button>
@@ -349,7 +349,7 @@ const DoctorAppointments = () => {
                           type='button'
                           disabled={Boolean(busyAction)}
                           onClick={() => handleAction('complete', item._id)}
-                          className='px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-600 disabled:opacity-60 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer'
+                          className='px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-600 disabled:opacity-60 text-emerald-700 hover:text-white border border-emerald-200 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap'
                         >
                           {isCompleting ? '...' : 'Complete'}
                         </button>

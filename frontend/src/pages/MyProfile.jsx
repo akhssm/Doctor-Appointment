@@ -220,10 +220,14 @@ const MyProfile = () => {
             <span>Book New Doctor</span>
             <span>→</span>
           </button>
-          <div className='px-4 py-2.5 rounded-xl bg-[#F8FAFF] border border-indigo-100 text-gray-700 text-xs font-semibold flex items-center justify-between'>
+          <button
+            type='button'
+            onClick={() => { navigate('/doctors?saved=1'); scrollTo(0, 0) }}
+            className='w-full px-4 py-2.5 rounded-xl bg-[#F8FAFF] hover:bg-rose-50 border border-indigo-100 hover:border-rose-200 text-gray-700 hover:text-rose-700 text-xs font-semibold flex items-center justify-between transition-colors cursor-pointer'
+          >
             <span>Saved Doctors</span>
             <span className='px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200'>{favoriteDoctors.length}</span>
-          </div>
+          </button>
         </div>
       </div>
 
