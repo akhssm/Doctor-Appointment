@@ -57,6 +57,29 @@ const DoctorContextProvider = ({ children }) => {
     const cancelAppointment = (appointmentId) =>
         updateAppointmentStatus('/api/doctor/cancel-appointment', appointmentId)
 
+    const savePrescription = async ({ appointmentId, notes, medications, followUpDate, markCompleted }) => {
+        try {
+            const { data } = await axios.post(
+                backendUrl + '/api/doctor/save-prescription',
+                { appointmentId, notes, medications, followUpDate, markCompleted },
+                { headers: { dToken } }
+            )
+
+            if (data.success) {
+                toast.success(data.message)
+                await Promise.all([getAppointments(), getDashData()])
+                return true
+            } else {
+                toast.error(data.message)
+                return false
+            }
+        } catch (error) {
+            console.log(error)
+            toast.error(error.message)
+            return false
+        }
+    }
+
     const getDashData = async () => {
 
         try {
@@ -97,6 +120,7 @@ const DoctorContextProvider = ({ children }) => {
         appointments, setAppointments,
         getAppointments,
         completeAppointment, cancelAppointment,
+        savePrescription,
         dashData, setDashData, getDashData,
         profileData, setProfileData,
         getProfileData

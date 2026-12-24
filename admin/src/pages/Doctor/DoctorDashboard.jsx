@@ -181,9 +181,16 @@ const DoctorDashboard = () => {
       {/* -------- Welcome Header & Quick Availability -------- */}
       <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
         <div>
-          <h1 className='text-xl sm:text-2xl font-semibold text-gray-900'>
-            {profileData?.name ? `Welcome, ${profileData.name}` : 'Doctor Dashboard'}
-          </h1>
+          <div className='flex flex-wrap items-center gap-2.5'>
+            <h1 className='text-xl sm:text-2xl font-semibold text-gray-900'>
+              {profileData?.name ? `Welcome, ${profileData.name}` : 'Doctor Dashboard'}
+            </h1>
+            {Number(profileData?.reviewCount) > 0 && (
+              <span className='px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold'>
+                ★ {Number(profileData.averageRating).toFixed(1)} ({profileData.reviewCount})
+              </span>
+            )}
+          </div>
           <p className='text-xs sm:text-sm text-gray-500 mt-0.5'>
             {profileData?.speciality ? `${profileData.speciality} · ` : ''}
             Overview of your earnings and patient schedule
@@ -432,7 +439,17 @@ const DoctorDashboard = () => {
                     src={item.userData?.image}
                     alt={item.userData?.name || 'Patient'}
                   />
-                  <span className='font-semibold text-gray-900 truncate'>{item.userData?.name}</span>
+                  <div className='min-w-0'>
+                    <div className='flex items-center gap-1.5'>
+                      <span className='font-semibold text-gray-900 truncate'>{item.userData?.name}</span>
+                      <span className='px-1.5 py-0.5 rounded-md bg-[#F2F3FF] text-primary text-[10px] font-semibold shrink-0'>
+                        {item.visitType === 'Video Consultation' ? 'Video' : 'Clinic'}
+                      </span>
+                    </div>
+                    {item.symptoms && (
+                      <p className='text-[11px] text-gray-400 truncate'>{item.symptoms}</p>
+                    )}
+                  </div>
                 </div>
 
                 {/* Date & Time */}

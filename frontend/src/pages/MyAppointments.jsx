@@ -418,6 +418,7 @@ const MyAppointments = () => {
                         <p className='font-semibold'>Consultation Summary / Prescription</p>
                         {item.prescription.notes && <p>{item.prescription.notes}</p>}
                         {item.prescription.medications && <p><strong>Rx:</strong> {item.prescription.medications}</p>}
+                        {item.prescription.followUpDate && <p><strong>Follow-up:</strong> {item.prescription.followUpDate}</p>}
                       </div>
                     )}
                   </div>
