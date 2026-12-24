@@ -218,7 +218,7 @@ const DoctorsList = () => {
           Loading doctors directory...
         </div>
       ) : filteredDoctors.length > 0 ? (
-        <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
+        <div className='w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4'>
           {filteredDoctors.map((item) => {
             const isToggling = togglingId === item._id
             const hasReviews = Number(item.reviewCount) > 0

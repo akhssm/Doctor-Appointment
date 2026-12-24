@@ -60,7 +60,7 @@ const Login = () => {
   return (
     <div className='min-h-screen w-full grid grid-cols-1 md:grid-cols-12 bg-[#F8F9FD]'>
       {/* -------- Left Brand Panel -------- */}
-      <div className='hidden md:flex md:col-span-5 bg-gradient-to-br from-primary via-[#5664f5] to-[#4350d8] text-white p-10 lg:p-14 flex-col justify-between relative overflow-hidden'>
+      <div className='hidden md:flex md:col-span-5 bg-gradient-to-br from-primary via-[#5664f5] to-[#4350d8] text-white p-7 lg:p-12 flex-col justify-between relative overflow-hidden'>
         <div className='absolute -right-14 -top-14 w-64 h-64 rounded-full bg-white/10 pointer-events-none' />
         <div className='absolute -left-14 -bottom-16 w-72 h-72 rounded-full bg-white/10 pointer-events-none' />
 
@@ -101,11 +101,11 @@ const Login = () => {
       </div>
 
       {/* -------- Right Staff Login Form -------- */}
-      <form onSubmit={onSubmitHandler} className='md:col-span-7 min-h-screen px-5 py-10 sm:px-10 lg:px-16 flex flex-col justify-center bg-gradient-to-br from-[#F8F9FD] via-[#F2F3FF] to-[#E8EBFF] text-[#5E5E5E] relative overflow-hidden'>
+      <form onSubmit={onSubmitHandler} className='md:col-span-7 min-h-screen px-4 py-8 sm:px-8 lg:px-14 flex flex-col justify-center bg-gradient-to-br from-[#F8F9FD] via-[#F2F3FF] to-[#E8EBFF] text-[#5E5E5E] relative overflow-hidden'>
         <div className='absolute -top-20 -right-20 w-72 h-72 rounded-full bg-primary/10 blur-3xl pointer-events-none' />
         <div className='absolute -bottom-20 -left-16 w-72 h-72 rounded-full bg-primary/10 blur-3xl pointer-events-none' />
 
-        <div className='relative z-10 max-w-md w-full mx-auto space-y-6 bg-white/95 backdrop-blur-xs border border-indigo-100 rounded-3xl p-7 sm:p-9 shadow-xl shadow-primary/10'>
+        <div className='relative z-10 max-w-md w-full mx-auto space-y-6 bg-white/95 backdrop-blur-xs border border-indigo-100 rounded-3xl p-5 sm:p-8 shadow-xl shadow-primary/10'>
           <div className='md:hidden'>
             <img className='h-8 w-auto mb-2' src={assets.admin_logo} alt="MediCura" />
           </div>

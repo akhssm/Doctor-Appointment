@@ -98,7 +98,7 @@ const Doctors = () => {
           <button
             type='button'
             onClick={() => setShowFilter((prev) => !prev)}
-            className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all sm:hidden cursor-pointer ${showFilter ? 'bg-primary text-white border-primary' : 'bg-[#F8FAFF] border-indigo-100 text-gray-700'}`}
+            className={`px-3.5 py-2 rounded-xl border text-xs font-medium transition-all md:hidden cursor-pointer ${showFilter ? 'bg-primary text-white border-primary' : 'bg-[#F8FAFF] border-indigo-100 text-gray-700'}`}
           >
             {showFilter ? 'Hide Specialities' : 'Filter Specialities'}
           </button>
@@ -146,10 +146,10 @@ const Doctors = () => {
         </div>
       </div>
 
-      {/* -------- Sidebar + 5-Column Doctor Grid -------- */}
-      <div className='flex flex-col sm:flex-row items-start gap-5'>
+      {/* -------- Sidebar + Responsive Doctor Grid -------- */}
+      <div className='flex flex-col md:flex-row items-start gap-5'>
         {/* Left Specialities Sidebar */}
-        <aside className={`w-full sm:w-60 shrink-0 bg-white border border-indigo-100 rounded-2xl p-3.5 shadow-xs space-y-1.5 ${showFilter ? 'block' : 'hidden sm:block'}`}>
+        <aside className={`w-full md:w-56 lg:w-60 shrink-0 bg-white border border-indigo-100 rounded-2xl p-3.5 shadow-xs space-y-1.5 ${showFilter ? 'block' : 'hidden md:block'}`}>
           <p className='px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-gray-400'>
             Specialities
           </p>
@@ -165,7 +165,7 @@ const Doctors = () => {
             </span>
           </button>
 
-          <div className='grid grid-cols-2 sm:grid-cols-1 gap-1.5 pt-1'>
+          <div className='grid grid-cols-2 md:grid-cols-1 gap-1.5 pt-1'>
             {specialityData.map((item) => {
               const active = speciality === item.speciality
               const count = specialityCounts[item.speciality] || 0
@@ -186,10 +186,10 @@ const Doctors = () => {
           </div>
         </aside>
 
-        {/* Right 5-Column Doctor Grid */}
-        <div className='flex-1 w-full'>
+        {/* Right Doctor Grid */}
+        <div className='flex-1 w-full min-w-0'>
           {filterDoc.length > 0 ? (
-            <div className='w-full grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4'>
+            <div className='w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4'>
               {filterDoc.map((item) => (
                 <DoctorCard
                   key={item._id}

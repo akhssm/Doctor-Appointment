@@ -27,10 +27,10 @@ const App = () => {
   }
 
   return token ? (
-    <div className='min-h-screen w-full bg-[#F1F4FF] flex flex-col'>
+    <div className='min-h-screen w-full overflow-x-clip bg-[#F1F4FF] flex flex-col'>
       <ToastContainer />
       <Navbar />
-      <main className='flex-1 w-full px-4 sm:px-8 lg:px-10 py-6'>
+      <main className='flex-1 min-w-0 w-full px-4 sm:px-8 lg:px-10 py-6'>
         <Routes>
           <Route path='/' element={<Home />} />
           <Route path='/doctors' element={<Doctors />} />

@@ -425,7 +425,7 @@ const MyAppointments = () => {
                 </div>
 
                 {/* Actions / Final Status */}
-                <div className='flex flex-col sm:flex-row lg:flex-col gap-2 sm:min-w-44'>
+                <div className='flex flex-col sm:flex-row sm:flex-wrap lg:flex-col gap-2 w-full lg:w-auto lg:min-w-44 shrink-0'>
                   {!item.cancelled && !item.isCompleted && !item.payment && (
                     <>
                       <button
@@ -593,7 +593,7 @@ const MyAppointments = () => {
             <div className='space-y-3'>
               <p className='text-xs font-bold uppercase tracking-wider text-primary'>Select New Time Slot</p>
               {rescheduleDays[rescheduleDayIdx]?.slots.length > 0 ? (
-                <div className='grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1'>
+                <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto pr-1'>
                   {rescheduleDays[rescheduleDayIdx].slots.map((slot, idx) => (
                     <button
                       key={idx}

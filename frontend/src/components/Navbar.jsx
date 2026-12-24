@@ -31,7 +31,7 @@ const NavBar = () => {
   }, [])
 
   const navLinkClass = ({ isActive }) =>
-    `flex items-center justify-center py-2 px-3 rounded-full text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
+    `flex items-center justify-center py-2 px-2.5 lg:px-3.5 rounded-full text-xs font-semibold tracking-wide transition-all whitespace-nowrap ${
       isActive
         ? 'bg-primary text-white shadow-xs'
         : 'text-slate-700 hover:text-primary hover:bg-[#EEF2FF]'
@@ -39,19 +39,19 @@ const NavBar = () => {
 
   return (
     <header className='w-full bg-[#F8FAFF] border-b border-indigo-100 sticky top-0 z-30 shadow-xs'>
-      <nav className='w-full grid grid-cols-2 md:grid-cols-[1fr_2fr_1fr] items-center'>
+      <nav className='w-full flex items-center justify-between gap-2 px-4 sm:px-8 lg:px-10 py-3'>
         {/* Section 1: Left Brand Logo */}
-        <div className='px-4 sm:px-8 lg:px-10 py-3.5 flex items-center justify-start'>
+        <div className='flex items-center justify-start shrink-0'>
           <img
             onClick={() => navigate('/')}
-            className='w-36 sm:w-44 cursor-pointer'
+            className='w-32 sm:w-36 lg:w-44 cursor-pointer'
             src={assets.logo}
             alt="MediCura"
           />
         </div>
 
         {/* Section 2: Center Evenly Spaced Navigation */}
-        <ul className='hidden md:grid grid-cols-4 items-center gap-2 px-6 lg:px-10 py-2.5'>
+        <ul className='hidden md:flex items-center justify-center gap-1 lg:gap-3'>
           <NavLink to='/' className={navLinkClass}>
             <li>HOME</li>
           </NavLink>
@@ -67,7 +67,7 @@ const NavBar = () => {
         </ul>
 
         {/* Section 3: Right Profile Pill (No arrow mark) */}
-        <div className='px-4 sm:px-8 lg:px-10 py-3.5 flex items-center justify-end gap-3'>
+        <div className='flex items-center justify-end gap-3 shrink-0'>
           {token && userData ? (
             <div ref={profileRef} className='relative'>
               <button
@@ -138,7 +138,7 @@ const NavBar = () => {
       </nav>
 
       {/* -------- Mobile Menu -------- */}
-      <div className={`${showMenu ? 'fixed inset-0 w-full' : 'h-0 w-0'} md:hidden z-40 overflow-hidden bg-white transition-all`}>
+      <div className={`${showMenu ? 'fixed inset-0 w-full overflow-y-auto pb-10' : 'hidden'} md:hidden z-40 bg-white transition-all`}>
         <div className='flex items-center justify-between px-5 py-6 border-b border-indigo-100'>
           <img className='w-36' src={assets.logo} alt="MediCura" />
           <img className='w-7 cursor-pointer' onClick={() => setShowMenu(false)} src={assets.cross_icon} alt="Close" />

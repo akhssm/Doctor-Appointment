@@ -7,7 +7,7 @@ const Banner = () => {
     const navigate = useNavigate()
 
   return (
-    <div className='relative overflow-hidden flex bg-gradient-to-r from-primary via-[#5664f5] to-[#4350d8] rounded-3xl px-6 sm:px-10 md:px-14 lg:px-16 my-16 shadow-xl shadow-primary/15'>
+    <div className='relative overflow-hidden flex bg-gradient-to-r from-primary via-[#5664f5] to-[#4350d8] rounded-3xl px-6 sm:px-10 md:px-14 lg:px-16 my-10 sm:my-14 shadow-xl shadow-primary/15'>
         <div className='absolute -left-10 -bottom-14 w-56 h-56 rounded-full bg-white/10 pointer-events-none' />
 
         {/* --------- Left Side -------- */}

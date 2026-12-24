@@ -21,7 +21,7 @@ const App = () => {
   const defaultRoute = aToken ? '/admin-dashboard' : '/doctor-dashboard'
 
   return aToken || dToken ? (
-    <div className='min-h-screen w-full bg-[#F1F4FF] flex flex-col'>
+    <div className='min-h-screen w-full overflow-x-clip bg-[#F1F4FF] flex flex-col'>
       <ToastContainer />
       <Navbar />
       <div className='flex-1 flex flex-col md:flex-row items-stretch w-full'>

@@ -417,7 +417,7 @@ const DoctorDashboard = () => {
           </button>
         </div>
 
-        <div className='hidden md:grid grid-cols-[2fr_1.6fr_0.9fr_0.7fr_1.4fr] items-center gap-4 px-6 py-3 border-b border-indigo-100 bg-white text-xs font-bold uppercase tracking-wider text-gray-400'>
+        <div className='hidden lg:grid grid-cols-[2fr_1.6fr_0.9fr_0.7fr_1.4fr] items-center gap-4 px-6 py-3 border-b border-indigo-100 bg-white text-xs font-bold uppercase tracking-wider text-gray-400'>
           <p>Patient</p>
           <p>Date &amp; Time</p>
           <p className='text-center'>Payment</p>
@@ -430,7 +430,7 @@ const DoctorDashboard = () => {
             latestBookings.map((item, index) => (
               <div
                 key={item._id || index}
-                className='grid grid-cols-1 md:grid-cols-[2fr_1.6fr_0.9fr_0.7fr_1.4fr] items-center gap-3 md:gap-4 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
+                className='grid grid-cols-1 lg:grid-cols-[2fr_1.6fr_0.9fr_0.7fr_1.4fr] items-center gap-3 lg:gap-4 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
               >
                 {/* Patient */}
                 <div className='flex items-center gap-3 min-w-0'>
@@ -454,14 +454,14 @@ const DoctorDashboard = () => {
 
                 {/* Date & Time */}
                 <div className='text-xs text-gray-600'>
-                  <span className='md:hidden font-semibold text-gray-400 mr-1'>Slot:</span>
+                  <span className='lg:hidden font-semibold text-gray-400 mr-1'>Slot:</span>
                   <span className='font-medium text-gray-800'>{slotDateFormat(item.slotDate)}</span>
                   <span className='text-gray-400'> · </span>
                   <span>{item.slotTime}</span>
                 </div>
 
                 {/* Payment */}
-                <div className='flex md:justify-center'>
+                <div className='flex lg:justify-center'>
                   <span
                     className={`inline-flex items-center justify-center min-w-20 px-3 py-1 rounded-full text-xs font-semibold border ${
                       item.payment
@@ -474,13 +474,13 @@ const DoctorDashboard = () => {
                 </div>
 
                 {/* Fee */}
-                <div className='md:text-right text-sm font-bold text-gray-900 tabular-nums'>
-                  <span className='md:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
+                <div className='lg:text-right text-sm font-bold text-gray-900 tabular-nums'>
+                  <span className='lg:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
                   {currency}{item.amount}
                 </div>
 
                 {/* Status / Action */}
-                <div className='flex md:justify-end gap-2'>
+                <div className='flex lg:justify-end gap-2'>
                   {item.cancelled ? (
                     <span className='inline-flex items-center justify-center min-w-24 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-600 border border-rose-200'>
                       Cancelled

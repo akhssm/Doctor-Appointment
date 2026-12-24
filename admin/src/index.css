@@ -28,7 +28,9 @@
 }
 
 /* Hide blinking text caret on non-editable elements */
-body {
+html, body {
+  width: 100%;
+  overflow-x: clip;
   caret-color: transparent;
 }
 

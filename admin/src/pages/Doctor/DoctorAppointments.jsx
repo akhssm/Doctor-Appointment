@@ -228,7 +228,7 @@ const DoctorAppointments = () => {
 
       {/* -------- Evenly Aligned Appointments Table -------- */}
       <div className='bg-white border border-indigo-100 rounded-2xl shadow-xs overflow-hidden'>
-        <div className='hidden lg:grid grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
+        <div className='hidden xl:grid grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-6 py-3.5 border-b border-indigo-100 bg-[#F8FAFF] text-xs font-bold uppercase tracking-wider text-gray-400'>
           <p>#</p>
           <p>Patient &amp; Visit Notes</p>
           <p>Age</p>
@@ -251,9 +251,9 @@ const DoctorAppointments = () => {
               return (
                 <div
                   key={item._id || index}
-                  className='grid grid-cols-1 lg:grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
+                  className='grid grid-cols-1 xl:grid-cols-[0.35fr_2fr_0.45fr_1.45fr_0.8fr_0.65fr_2.2fr] items-center gap-3 px-5 sm:px-6 py-3.5 hover:bg-[#F8FAFF] transition-colors text-xs sm:text-sm'
                 >
-                  <p className='hidden lg:block text-xs font-medium text-gray-400'>{index + 1}</p>
+                  <p className='hidden xl:block text-xs font-medium text-gray-400'>{index + 1}</p>
 
                   {/* Patient + Visit Mode + Symptoms snippet */}
                   <div
@@ -287,7 +287,7 @@ const DoctorAppointments = () => {
 
                   {/* Age */}
                   <p className='text-xs text-gray-600'>
-                    <span className='lg:hidden font-semibold text-gray-400 mr-1'>Age:</span>
+                    <span className='xl:hidden font-semibold text-gray-400 mr-1'>Age:</span>
                     {calculateAge(item.userData?.dob)}
                   </p>
 
@@ -299,7 +299,7 @@ const DoctorAppointments = () => {
                   </p>
 
                   {/* Payment */}
-                  <div className='flex lg:justify-center'>
+                  <div className='flex xl:justify-center'>
                     <span
                       className={`inline-flex items-center justify-center min-w-20 px-3 py-1 rounded-full text-xs font-semibold border ${
                         item.payment
@@ -312,13 +312,13 @@ const DoctorAppointments = () => {
                   </div>
 
                   {/* Fee */}
-                  <p className='lg:text-right text-sm font-bold text-gray-900 tabular-nums'>
-                    <span className='lg:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
+                  <p className='xl:text-right text-sm font-bold text-gray-900 tabular-nums'>
+                    <span className='xl:hidden text-xs font-medium text-gray-400 mr-1'>Fee:</span>
                     {currency}{item.amount}
                   </p>
 
                   {/* Status / Clinical Drawer / Action */}
-                  <div className='flex flex-wrap lg:flex-nowrap lg:justify-end items-center gap-1.5'>
+                  <div className='flex flex-wrap xl:flex-nowrap xl:justify-end items-center gap-1.5'>
                     <button
                       type='button'
                       onClick={() => openConsultationDrawer(item)}
